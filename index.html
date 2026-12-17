@@ -285,6 +285,19 @@
           <h1 class="font-display text-3xl sm:text-4xl font-bold">My Garage</h1>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm theme-text-muted">
             <span id="garageCounter">0 cars · 0 pins</span>
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border" title="Default currency for new price entries">
+              <span>Currency</span>
+              <select id="defaultCurrencySelect" class="bg-transparent font-semibold outline-none cursor-pointer" aria-label="Default currency">
+                <option value="HKD">HKD</option>
+                <option value="USD">USD</option>
+                <option value="JPY">JPY</option>
+                <option value="SGD">SGD</option>
+                <option value="MYR">MYR</option>
+                <option value="TWD">TWD</option>
+                <option value="GBP">GBP</option>
+                <option value="EUR">EUR</option>
+              </select>
+            </label>
             <span id="garageValueWrap" class="hidden inline-flex items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border">
               <span>Total Paid:</span>
               <span id="garageValueText">HKD 0</span>
@@ -1004,6 +1017,7 @@
       garageSearch: "",
       ownedCars: {},
       ownedPins: {},
+      defaultCurrency: "HKD",
       wishlistCars: {},
       wishlistPins: {},
       customBuilds: [],
@@ -1040,8 +1054,9 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          state.ownedCars = parsed.ownedCars || {};
-          state.ownedPins = parsed.ownedPins || {};
+          state.ownedCars = normalizeOwnedMap(parsed.ownedCars);
+          state.ownedPins = normalizeOwnedMap(parsed.ownedPins);
+          if (CURRENCIES.includes(parsed.defaultCurrency)) state.defaultCurrency = parsed.defaultCurrency;
           state.wishlistCars = parsed.wishlistCars || {};
           state.wishlistPins = parsed.wishlistPins || {};
           state.customBuilds = Array.isArray(parsed.customBuilds) ? parsed.customBuilds : [];
@@ -1062,6 +1077,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           ownedCars: state.ownedCars,
           ownedPins: state.ownedPins,
+          defaultCurrency: state.defaultCurrency,
           wishlistCars: state.wishlistCars,
           wishlistPins: state.wishlistPins,
           customBuilds: state.customBuilds,
@@ -1088,6 +1104,65 @@
         .replace(/"/g, "&quot;");
     }
 
+    const CURRENCIES = ["HKD", "USD", "JPY", "SGD", "MYR", "TWD", "GBP", "EUR"];
+
+    function getQty(record) {
+      const q = Number(record && record.qty);
+      return Number.isFinite(q) && q >= 1 ? Math.floor(q) : 1;
+    }
+
+    function normalizeOwnedMap(map) {
+      const out = {};
+      if (!map || typeof map !== "object") return out;
+      Object.entries(map).forEach(([key, record]) => {
+        if (record && typeof record === "object") out[key] = { ...record, qty: getQty(record) };
+      });
+      return out;
+    }
+
+    function sumQty(map, predicate) {
+      return Object.entries(map || {}).reduce((total, [key, record]) =>
+        (!predicate || predicate(key)) ? total + getQty(record) : total, 0);
+    }
+
+    function setDefaultCurrency(currency, announce) {
+      if (!CURRENCIES.includes(currency)) return;
+      state.defaultCurrency = currency;
+      const sel = document.getElementById("defaultCurrencySelect");
+      if (sel) sel.value = currency;
+      if (announce) showToast(`Default currency set to ${currency}`);
+    }
+
+    function qtyStepperHtml(category, id, qty, label, compact) {
+      const btnCls = compact
+        ? "px-1.5 py-1.5 text-[11px] font-bold leading-none"
+        : "px-2 py-1.5 text-xs font-bold leading-none";
+      return `
+        <span class="inline-flex items-center overflow-hidden rounded border theme-border shrink-0" title="Quantity owned">
+          <button type="button" data-action="qty-change" data-category="${category}" data-id="${escapeHtml(id)}" data-delta="-1"
+            class="btn-outline ${btnCls} border-0" aria-label="Remove one ${escapeHtml(label)}">−</button>
+          <span class="${compact ? 'px-1 text-[11px]' : 'px-1.5 text-xs'} font-semibold whitespace-nowrap">${escapeHtml(label)} ×${qty}</span>
+          <button type="button" data-action="qty-change" data-category="${category}" data-id="${escapeHtml(id)}" data-delta="1"
+            class="btn-outline ${btnCls} border-0" aria-label="Add one more ${escapeHtml(label)}">+</button>
+        </span>`;
+    }
+
+    function changeOwnedQty(category, id, delta) {
+      const map = category === "pin" ? state.ownedPins : state.ownedCars;
+      const record = map[id];
+      if (!record) return;
+      const next = getQty(record) + delta;
+      if (next <= 0) {
+        delete map[id];
+        showToast("Removed from My Garage");
+      } else {
+        record.qty = next;
+        showToast(delta > 0 ? `Added duplicate — now ×${next}` : `Quantity now ×${next}`);
+      }
+      saveState();
+      renderAll();
+    }
+
     function switchTab(tab) {
       state.activeTab = tab;
       document.querySelectorAll(".nav-tab").forEach(btn => {
@@ -1112,7 +1187,11 @@
         showToast(isChase ? "Chase removed from My Garage" : "Removed from My Garage");
         renderAll();
       } else {
-        openPriceModal("car", key, true);
+        // Quick add: no price step. Price can be added later in My Garage.
+        state.ownedCars[key] = { price: null, currency: state.defaultCurrency, isGift: false, qty: 1 };
+        saveState();
+        showToast(isChase ? "Chase added to My Garage" : "Added to My Garage");
+        renderAll();
       }
     }
 
@@ -1123,7 +1202,10 @@
         showToast("Pin removed from My Garage");
         renderAll();
       } else {
-        openPriceModal("pin", id, true);
+        state.ownedPins[id] = { price: null, currency: state.defaultCurrency, isGift: false, qty: 1 };
+        saveState();
+        showToast("Pin added to My Garage");
+        renderAll();
       }
     }
 
@@ -1163,7 +1245,7 @@
       items.forEach(it => {
         if (it.price !== null && it.price !== undefined && it.price !== "" && !Number.isNaN(Number(it.price))) {
           const cur = it.currency || "HKD";
-          totals[cur] = (totals[cur] || 0) + Number(it.price);
+          totals[cur] = (totals[cur] || 0) + Number(it.price) * getQty(it);
         }
       });
       return Object.entries(totals)
@@ -1228,10 +1310,11 @@
     }
 
     function renderGarage() {
-      const ownedCarKeys = Object.keys(state.ownedCars);
-      const chaseCount = ownedCarKeys.filter(k => k.endsWith("-CHASE")).length;
-      const carCount = ownedCarKeys.length + state.customBuilds.filter(b => b.type === "Car").length;
-      const pinCount = Object.keys(state.ownedPins).length + state.customBuilds.filter(b => b.type === "Pin").length;
+      const chaseCount = sumQty(state.ownedCars, k => k.endsWith("-CHASE"));
+      const carCount = sumQty(state.ownedCars) + state.customBuilds.filter(b => b.type === "Car").length;
+      const pinCount = sumQty(state.ownedPins) + state.customBuilds.filter(b => b.type === "Pin").length;
+      const currencySel = document.getElementById("defaultCurrencySelect");
+      if (currencySel) currencySel.value = state.defaultCurrency;
 
       const carLabel = `${carCount} ${carCount === 1 ? "car" : "cars"}${chaseCount > 0 ? ` (${chaseCount} chase)` : ""}`;
       const pinLabel = `${pinCount} ${pinCount === 1 ? "pin" : "pins"}`;
@@ -1249,7 +1332,8 @@
             name: c.name,
             meta: `${c.code} · ${c.variant}`,
             price: state.ownedCars[c.id].price,
-            currency: state.ownedCars[c.id].currency || "HKD",
+            currency: state.ownedCars[c.id].currency || state.defaultCurrency,
+            qty: getQty(state.ownedCars[c.id]),
             isGift: Boolean(state.ownedCars[c.id].isGift),
             photoDataUrl: ""
           });
@@ -1264,7 +1348,8 @@
             name: `${c.name} (Chase)`,
             meta: `${c.code} · Chase Edition`,
             price: state.ownedCars[chaseKey].price,
-            currency: state.ownedCars[chaseKey].currency || "HKD",
+            currency: state.ownedCars[chaseKey].currency || state.defaultCurrency,
+            qty: getQty(state.ownedCars[chaseKey]),
             isGift: Boolean(state.ownedCars[chaseKey].isGift),
             photoDataUrl: ""
           });
@@ -1280,7 +1365,8 @@
             name: p.name,
             meta: `${p.code} · ${p.variant}`,
             price: state.ownedPins[p.id].price,
-            currency: state.ownedPins[p.id].currency || "HKD",
+            currency: state.ownedPins[p.id].currency || state.defaultCurrency,
+            qty: getQty(state.ownedPins[p.id]),
             isGift: Boolean(state.ownedPins[p.id].isGift),
             photoDataUrl: ""
           });
@@ -1295,7 +1381,8 @@
           name: b.name,
           meta: `Custom ${b.type}${b.shared ? " · Shared" : " · Private"}`,
           price: b.price,
-          currency: b.currency || "HKD",
+          currency: b.currency || state.defaultCurrency,
+          qty: 1,
           isGift: Boolean(b.isGift),
           photoDataUrl: b.photoDataUrl || ""
         });
@@ -1311,7 +1398,7 @@
         valueWrap.classList.add("hidden");
       }
 
-      const giftCount = items.filter(it => it.isGift).length;
+      const giftCount = items.filter(it => it.isGift).reduce((n, it) => n + getQty(it), 0);
       const giftWrap = document.getElementById("garageGiftWrap");
       if (giftCount > 0) {
         document.getElementById("garageGiftText").textContent = `${giftCount} gifted`;
@@ -1356,7 +1443,8 @@
               name: c.name,
               meta: `${c.code} · ${c.variant} · Wishlist`,
               price: null,
-              currency: "HKD",
+              currency: state.defaultCurrency,
+              qty: 1,
               isGift: false,
               photoDataUrl: ""
             });
@@ -1373,7 +1461,8 @@
               name: p.name,
               meta: `${p.code} · ${p.variant} · Wishlist`,
               price: null,
-              currency: "HKD",
+              currency: state.defaultCurrency,
+              qty: 1,
               isGift: false,
               photoDataUrl: ""
             });
@@ -1406,7 +1495,7 @@
         const priceLabel = it.isGift
           ? `<span class="inline-flex items-center gap-1"><i data-lucide="gift" class="w-3 h-3" style="color: var(--accent)"></i> Gift</span>`
           : (it.price !== null && it.price !== undefined && it.price !== ""
-            ? `${escapeHtml(it.currency)} ${Number(it.price).toLocaleString()}`
+            ? `${escapeHtml(it.currency)} ${Number(it.price).toLocaleString()}${getQty(it) > 1 ? ` ×${getQty(it)}` : ""}`
             : "Add price");
         const iconStyle = it.isChase
           ? "background-color: var(--chase-soft); color: var(--chase-text);"
@@ -1436,6 +1525,7 @@
                   Remove
                 </button>
               ` : `
+                ${it.isCustom ? "" : qtyStepperHtml(it.category, it.id, getQty(it), it.isChase ? "Chase" : "Qty", false)}
                 <button type="button" data-action="edit-price" data-category="${it.isCustom ? 'custom' : it.category}" data-id="${escapeHtml(it.id)}"
                   class="btn-outline px-3 py-1.5 text-xs font-medium theme-text-muted">
                   ${priceLabel}
@@ -1471,8 +1561,11 @@
       populateCastingFilter();
       const regularOwnedCount = CARS_CATALOG.filter(c => Boolean(state.ownedCars[c.id])).length;
       const chaseOwnedCount = CARS_CATALOG.filter(c => c.hasChase && Boolean(state.ownedCars[`${c.id}-CHASE`])).length;
+      const totalCarsWithDuplicates = sumQty(state.ownedCars);
+      const distinctCarsOwned = regularOwnedCount + chaseOwnedCount;
       document.getElementById("carsOwnedBadge").textContent =
-        `${regularOwnedCount} of ${CARS_CATALOG.length} releases · ${chaseOwnedCount} chase owned`;
+        `${regularOwnedCount} of ${CARS_CATALOG.length} releases · ${chaseOwnedCount} chase owned` +
+        (totalCarsWithDuplicates > distinctCarsOwned ? ` · ${totalCarsWithDuplicates} total incl. duplicates` : "");
 
       const q = state.carsSearch.trim().toLowerCase();
       const filtered = CARS_CATALOG.filter(item => {
@@ -1530,20 +1623,24 @@
             ? `<div class="bg-white h-28 flex items-center justify-center p-2 border-b theme-border"><img src="${thumbUrl}" alt="${escapeHtml(item.name)}" class="max-h-full max-w-full object-contain" loading="lazy" /></div>`
             : `<div class="h-28 flex items-center justify-center border-b theme-border theme-subtle"><i data-lucide="car" class="w-7 h-7 theme-text-muted opacity-50"></i></div>`;
 
-          const regBtn = `
+          const regBtn = ownsReg
+            ? qtyStepperHtml("car", item.id, getQty(state.ownedCars[item.id]), item.hasChase ? "Reg" : "Qty", true)
+            : `
             <button type="button" data-action="toggle-car" data-chase="false" data-id="${escapeHtml(item.id)}"
-              class="${ownsReg ? 'btn-owned' : 'btn-outline'} flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-medium">
-              <i data-lucide="${ownsReg ? 'check' : 'plus'}" class="w-3 h-3"></i>
-              <span>${item.hasChase ? 'Reg' : (ownsReg ? 'Owned' : 'Own')}</span>
+              class="btn-outline flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-medium">
+              <i data-lucide="plus" class="w-3 h-3"></i>
+              <span>${item.hasChase ? 'Reg' : 'Own'}</span>
             </button>
           `;
-          const chaseBtn = item.hasChase ? `
+          const chaseBtn = item.hasChase ? (ownsChase
+            ? qtyStepperHtml("car", `${item.id}-CHASE`, getQty(state.ownedCars[`${item.id}-CHASE`]), "Chase", true)
+            : `
             <button type="button" data-action="toggle-car" data-chase="true" data-id="${escapeHtml(item.id)}"
-              class="${ownsChase ? 'btn-chase-owned' : 'btn-outline'} flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-medium">
-              <i data-lucide="${ownsChase ? 'sparkles' : 'plus'}" class="w-3 h-3"></i>
+              class="btn-outline flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-medium">
+              <i data-lucide="plus" class="w-3 h-3"></i>
               <span>Chase</span>
             </button>
-          ` : `<span class="text-[10px] font-medium theme-text-muted theme-subtle px-2 py-1 rounded border">${escapeHtml(item.variant.split('·')[0].trim())}</span>`;
+          `) : `<span class="text-[10px] font-medium theme-text-muted theme-subtle px-2 py-1 rounded border">${escapeHtml(item.variant.split('·')[0].trim())}</span>`;
 
           return `
             <div class="theme-surface border overflow-hidden shadow-sm flex flex-col">
@@ -1576,27 +1673,31 @@
             ? `<div class="w-16 h-11 rounded bg-white border theme-border flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="${thumbUrl}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" loading="lazy" /></div>`
             : `<div class="w-16 h-11 rounded theme-subtle border theme-border flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 theme-text-muted opacity-60"></i></div>`;
 
-          const regBtn = `
+          const regBtn = ownsReg
+            ? qtyStepperHtml("car", item.id, getQty(state.ownedCars[item.id]), item.hasChase ? "Regular" : "Qty", false)
+            : `
             <button type="button"
               data-action="toggle-car"
               data-chase="false"
               data-id="${escapeHtml(item.id)}"
-              class="${ownsReg ? 'btn-owned' : 'btn-outline'} inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium shrink-0">
-              <i data-lucide="${ownsReg ? 'check' : 'plus'}" class="w-3.5 h-3.5"></i>
-              <span>${item.hasChase ? 'Regular' : (ownsReg ? 'Owned' : 'I own this')}</span>
+              class="btn-outline inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>${item.hasChase ? 'Regular' : 'I own this'}</span>
             </button>
           `;
 
-          const chaseBtn = item.hasChase ? `
+          const chaseBtn = item.hasChase ? (ownsChase
+            ? qtyStepperHtml("car", `${item.id}-CHASE`, getQty(state.ownedCars[`${item.id}-CHASE`]), "Chase", false)
+            : `
             <button type="button"
               data-action="toggle-car"
               data-chase="true"
               data-id="${escapeHtml(item.id)}"
-              class="${ownsChase ? 'btn-chase-owned' : 'btn-outline'} inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium shrink-0">
-              <i data-lucide="${ownsChase ? 'sparkles' : 'plus'}" class="w-3.5 h-3.5"></i>
+              class="btn-outline inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
               <span>Chase</span>
             </button>
-          ` : `<span class="text-[11px] font-medium theme-text-muted theme-subtle px-2.5 py-1 rounded border">Limited</span>`;
+          `) : `<span class="text-[11px] font-medium theme-text-muted theme-subtle px-2.5 py-1 rounded border">Limited</span>`;
 
           return `
             <div class="theme-row flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 transition-colors">
@@ -1623,7 +1724,10 @@
 
     function renderPins() {
       const pinsOwnedCount = Object.keys(state.ownedPins).length;
-      document.getElementById("pinsOwnedBadge").textContent = `${pinsOwnedCount} of ${PINS_CATALOG.length} pins owned`;
+      const totalPinsWithDuplicates = sumQty(state.ownedPins);
+      document.getElementById("pinsOwnedBadge").textContent =
+        `${pinsOwnedCount} of ${PINS_CATALOG.length} pins owned` +
+        (totalPinsWithDuplicates > pinsOwnedCount ? ` · ${totalPinsWithDuplicates} total incl. duplicates` : "");
 
       const q = state.pinsSearch.trim().toLowerCase();
       const filtered = PINS_CATALOG.filter(item => {
@@ -1663,13 +1767,14 @@
                 class="${state.wishlistPins[item.id] ? 'btn-owned' : 'btn-outline'} inline-flex items-center justify-center px-2.5 py-1.5 text-xs font-medium shrink-0" title="Add to Wishlist">
                 <i data-lucide="heart" class="w-3.5 h-3.5"></i>
               </button>
+              ${isOwned ? qtyStepperHtml("pin", item.id, getQty(state.ownedPins[item.id]), "Qty", false) : `
               <button type="button"
                 data-action="toggle-pin"
                 data-id="${escapeHtml(item.id)}"
-                class="${isOwned ? 'btn-owned' : 'btn-outline'} inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-medium shrink-0">
-                <i data-lucide="${isOwned ? 'check' : 'plus'}" class="w-3.5 h-3.5"></i>
-                <span>${isOwned ? 'Owned' : 'I own this'}</span>
-              </button>
+                class="btn-outline inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-medium shrink-0">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>I own this</span>
+              </button>`}
             </div>
           </div>
         `;
@@ -1874,6 +1979,7 @@
         document.getElementById("sellType").value = prefill.type || "Car";
         document.getElementById("sellEdition").value = prefill.edition || "Regular";
       }
+      document.getElementById("sellCurrency").value = state.defaultCurrency;
       document.getElementById("sellModal").classList.remove("hidden");
       if (window.lucide) window.lucide.createIcons();
       document.getElementById(prefill ? "sellPrice" : "sellTitle").focus();
@@ -1931,6 +2037,7 @@
       document.getElementById("photoFileName").textContent = "No photo selected";
       document.getElementById("photoPreviewWrap").classList.add("hidden");
       document.getElementById("clearPhotoBtn").classList.add("hidden");
+      document.getElementById("buildCurrency").value = state.defaultCurrency;
       document.getElementById("customModal").classList.remove("hidden");
       document.getElementById("buildName").focus();
     }
@@ -1956,7 +2063,7 @@
       let itemName = "";
       let itemMeta = "";
       let currentPrice = "";
-      let currentCurrency = "HKD";
+      let currentCurrency = state.defaultCurrency;
       let currentGift = false;
 
       if (category === "car") {
@@ -1966,21 +2073,21 @@
         itemName = item ? (isChase ? `${item.name} (Chase)` : item.name) : id;
         itemMeta = item ? `${item.code} · ${isChase ? "Chase Edition" : item.variant}` : "";
         currentPrice = state.ownedCars[id]?.price ?? "";
-        currentCurrency = state.ownedCars[id]?.currency || "HKD";
+        currentCurrency = state.ownedCars[id]?.currency || state.defaultCurrency;
         currentGift = Boolean(state.ownedCars[id]?.isGift);
       } else if (category === "pin") {
         const item = PINS_CATALOG.find(p => p.id === id);
         itemName = item ? item.name : id;
         itemMeta = item ? `${item.code} · ${item.variant}` : "";
         currentPrice = state.ownedPins[id]?.price ?? "";
-        currentCurrency = state.ownedPins[id]?.currency || "HKD";
+        currentCurrency = state.ownedPins[id]?.currency || state.defaultCurrency;
         currentGift = Boolean(state.ownedPins[id]?.isGift);
       } else {
         const build = state.customBuilds.find(b => b.id === id);
         itemName = build ? build.name : "Custom build";
         itemMeta = build ? `Custom ${build.type}` : "";
         currentPrice = build?.price ?? "";
-        currentCurrency = build?.currency || "HKD";
+        currentCurrency = build?.currency || state.defaultCurrency;
         currentGift = Boolean(build?.isGift);
       }
 
@@ -2091,7 +2198,17 @@
       if (window.lucide) window.lucide.createIcons();
     });
 
+    document.getElementById("defaultCurrencySelect").addEventListener("change", e => {
+      setDefaultCurrency(e.target.value, true);
+      saveState();
+    });
+
     document.getElementById("carsList").addEventListener("click", e => {
+      const qtyBtn = e.target.closest("button[data-action='qty-change']");
+      if (qtyBtn) {
+        changeOwnedQty(qtyBtn.dataset.category, qtyBtn.dataset.id, Number(qtyBtn.dataset.delta));
+        return;
+      }
       const wishBtn = e.target.closest("button[data-action='toggle-wish-car']");
       if (wishBtn) {
         toggleWishlistCar(wishBtn.dataset.id);
@@ -2103,6 +2220,11 @@
     });
 
     document.getElementById("pinsList").addEventListener("click", e => {
+      const qtyBtn = e.target.closest("button[data-action='qty-change']");
+      if (qtyBtn) {
+        changeOwnedQty(qtyBtn.dataset.category, qtyBtn.dataset.id, Number(qtyBtn.dataset.delta));
+        return;
+      }
       const wishBtn = e.target.closest("button[data-action='toggle-wish-pin']");
       if (wishBtn) {
         toggleWishlistPin(wishBtn.dataset.id);
@@ -2121,6 +2243,11 @@
     });
 
     document.getElementById("garageList").addEventListener("click", e => {
+      const qtyBtn = e.target.closest("button[data-action='qty-change']");
+      if (qtyBtn) {
+        changeOwnedQty(qtyBtn.dataset.category, qtyBtn.dataset.id, Number(qtyBtn.dataset.delta));
+        return;
+      }
       const removeWishBtn = e.target.closest("button[data-action='remove-wish']");
       if (removeWishBtn) {
         if (removeWishBtn.dataset.category === "pin") toggleWishlistPin(removeWishBtn.dataset.id);
@@ -2186,6 +2313,7 @@
       const priceVal = Number(document.getElementById("sellPrice").value);
       if (!title || Number.isNaN(priceVal)) return;
 
+      setDefaultCurrency(document.getElementById("sellCurrency").value, false);
       state.marketListings.unshift({
         id: "MKT-" + Date.now(),
         code: document.getElementById("sellCode").value.trim().toUpperCase(),
@@ -2404,6 +2532,7 @@
       const rawPrice = document.getElementById("buildPrice").value.trim();
       const price = isGift ? 0 : (rawPrice === "" ? null : Number(rawPrice));
       const shared = document.getElementById("buildShare").checked;
+      setDefaultCurrency(currency, false);
 
       state.customBuilds.unshift({
         id: "CUSTOM-" + Date.now(),
@@ -2435,10 +2564,11 @@
       const price = skipPrice ? null : (isGift ? 0 : (rawPrice === "" ? null : Number(rawPrice)));
       const currency = document.getElementById("ownedCurrencyInput").value;
 
+      setDefaultCurrency(currency, false);
       if (category === "car") {
-        state.ownedCars[id] = { price, currency, isGift };
+        state.ownedCars[id] = { price, currency, isGift, qty: getQty(state.ownedCars[id]) };
       } else if (category === "pin") {
-        state.ownedPins[id] = { price, currency, isGift };
+        state.ownedPins[id] = { price, currency, isGift, qty: getQty(state.ownedPins[id]) };
       } else if (category === "custom") {
         const b = state.customBuilds.find(item => item.id === id);
         if (b) {
@@ -2480,6 +2610,7 @@
       const payload = JSON.stringify({
         ownedCars: state.ownedCars,
         ownedPins: state.ownedPins,
+        defaultCurrency: state.defaultCurrency,
         wishlistCars: state.wishlistCars,
         wishlistPins: state.wishlistPins,
         customBuilds: state.customBuilds,
@@ -2506,8 +2637,9 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (parsed && typeof parsed === "object") {
-            state.ownedCars = parsed.ownedCars || {};
-            state.ownedPins = parsed.ownedPins || {};
+            state.ownedCars = normalizeOwnedMap(parsed.ownedCars);
+            state.ownedPins = normalizeOwnedMap(parsed.ownedPins);
+            if (CURRENCIES.includes(parsed.defaultCurrency)) state.defaultCurrency = parsed.defaultCurrency;
             state.wishlistCars = parsed.wishlistCars || {};
             state.wishlistPins = parsed.wishlistPins || {};
             state.customBuilds = Array.isArray(parsed.customBuilds) ? parsed.customBuilds : [];
