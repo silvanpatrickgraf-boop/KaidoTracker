@@ -306,7 +306,7 @@
               <span>Total Paid:</span>
               <span id="garageValueText">HKD 0</span>
             </span>
-            <span id="garageMarketWrap" class="hidden inline-flex items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border" title="Estimated from last sold prices checked by Darrin, Dec 2026">
+            <span id="garageMarketWrap" class="hidden inline-flex items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border" title="Estimated from last sold prices collected and reviewed by active diecast collectors, Dec 2026">
               <span>Market value:</span>
               <span id="garageMarketText">~US$0</span>
             </span>
@@ -453,7 +453,7 @@
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-5 border-b theme-border">
         <div>
           <h1 class="font-display text-3xl sm:text-4xl font-bold">Pins</h1>
-          <p class="text-sm theme-text-muted mt-1">MOE, Offse7 and Gatcha pins — MOE list checked by Darrin, Offse7 &amp; Gatcha coming next.</p>
+          <p class="text-sm theme-text-muted mt-1">MOE, Offse7 and Gatcha pins — MOE list reviewed by active diecast collectors, Offse7 &amp; Gatcha coming next.</p>
         </div>
         <span id="pinsOwnedBadge" class="text-xs font-medium theme-text-muted theme-surface border px-3 py-1.5 rounded self-start sm:self-auto">0 of 0 pins owned</span>
       </div>
@@ -604,7 +604,7 @@
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-5 border-b theme-border">
         <div>
           <h1 class="font-display text-3xl sm:text-4xl font-bold">Kaido Price Guide</h1>
-          <p class="text-sm theme-text-muted mt-1">Last sold prices in USD, checked by Darrin HKPV · Dec 2026. A reference guide, not a guarantee — condition and timing move prices.</p>
+          <p class="text-sm theme-text-muted mt-1">Last sold prices in USD, collected and reviewed by active diecast collectors · Dec 2026. A reference guide, not a guarantee — condition and timing move prices.</p>
         </div>
         <span id="priceGuideBadge" class="text-xs font-medium theme-text-muted theme-surface border px-3 py-1.5 rounded self-start sm:self-auto"></span>
       </div>
@@ -1843,7 +1843,7 @@
         listEl.classList.add("hidden");
         emptyEl.classList.remove("hidden");
         emptyEl.textContent = (state.pinsCategory === "Offse7" || state.pinsCategory === "Gatcha")
-          ? `${state.pinsCategory} pin list is coming — Darrin is working on it. MOE pins are live already.`
+          ? `${state.pinsCategory} pin list is coming soon. MOE pins are live already.`
           : "No matching pins found.";
         return;
       }
