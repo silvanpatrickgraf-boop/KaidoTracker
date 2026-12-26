@@ -1237,6 +1237,18 @@
       return txt;
     }
 
+    function pricePillsHtml(item, compact = false) {
+      if (!item.marketUsd) return item.unreleased ? `<span class="text-[11px] font-medium theme-text-muted">Not yet released</span>` : "";
+      const pad = compact ? "px-2 py-0.5" : "px-2.5 py-1";
+      const size = compact ? "text-[10px]" : "text-xs";
+      const regLabel = item.chaseMarketUsd ? "REG" : (item.edition && item.edition !== "Regular" ? item.edition : "REG");
+      let html = `<span class="inline-flex items-center gap-1 ${pad} rounded border font-bold ${size}" style="background:#FFFFFF;color:#111827;border-color:#D1D5DB" title="Regular last sold price"><span class="font-semibold opacity-60">${escapeHtml(regLabel)}</span> US$${Number(item.marketUsd).toLocaleString()}</span>`;
+      if (item.chaseMarketUsd) {
+        html += ` <span class="inline-flex items-center gap-1 ${pad} rounded border font-bold ${size}" style="background:linear-gradient(135deg,#F9FAFB 0%,#C0C6CE 45%,#E5E7EB 70%,#9CA3AF 100%);color:#111827;border-color:#9CA3AF" title="Chase (raw) last sold price"><span class="font-semibold opacity-70">CHASE</span> US$${Number(item.chaseMarketUsd).toLocaleString()}</span>`;
+      }
+      return html;
+    }
+
     function switchTab(tab) {
       state.activeTab = tab;
       document.querySelectorAll(".nav-tab").forEach(btn => {
@@ -1741,7 +1753,7 @@
                 <div>
                   <div class="text-[11px] font-semibold theme-text-muted">${escapeHtml(item.code)} · ${escapeHtml(item.release)}</div>
                   <div class="text-xs font-semibold leading-snug mt-0.5 line-clamp-2">${escapeHtml(item.name)}</div>
-                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">${editionBadgeHtml(item)}${marketPriceText(item) ? `<span class="text-[10px] font-medium theme-text-muted">${escapeHtml(marketPriceText(item))}</span>` : ""}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">${editionBadgeHtml(item)}${pricePillsHtml(item, true)}</div>
                   ${item.note ? `<div class="text-[10px] theme-text-muted mt-1 line-clamp-1">${escapeHtml(item.note)}</div>` : ""}
                 </div>
                 <div class="flex items-center gap-1.5 pt-1">
@@ -1799,7 +1811,8 @@
                 ${thumb}
                 <div class="min-w-0">
                   <div class="text-sm font-semibold flex flex-wrap items-center gap-2">${escapeHtml(item.name)} ${editionBadgeHtml(item)}</div>
-                  <div class="text-xs theme-text-muted mt-0.5">${escapeHtml(meta)}${item.note ? ` · ${escapeHtml(item.note)}` : ""}${marketPriceText(item) ? ` · <span class="font-medium">${escapeHtml(marketPriceText(item))}</span>` : ""}</div>
+                  <div class="text-xs theme-text-muted mt-0.5">${escapeHtml(meta)}${item.note ? ` · ${escapeHtml(item.note)}` : ""}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">${pricePillsHtml(item, true)}</div>
                 </div>
               </div>
               <div class="flex items-center gap-2 self-start sm:self-center shrink-0">
@@ -2094,10 +2107,7 @@
                 <div class="text-xs theme-text-muted mt-0.5">${escapeHtml(item.code)} · ${escapeHtml(item.release || "")}${item.note ? ` · ${escapeHtml(item.note)}` : ""}</div>
               </div>
             </div>
-            <div class="text-right shrink-0">
-              <div class="text-sm font-bold">${item.marketUsd ? `US$${Number(item.marketUsd).toLocaleString()}` : (item.unreleased ? "Not yet released" : "—")}</div>
-              ${item.chaseMarketUsd ? `<div class="text-xs theme-text-muted">Chase US$${Number(item.chaseMarketUsd).toLocaleString()}</div>` : ""}
-            </div>
+            <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">${pricePillsHtml(item) || '<span class="text-sm theme-text-muted">—</span>'}</div>
           </div>`;
       }).join("");
     }
