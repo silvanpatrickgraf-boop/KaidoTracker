@@ -1838,7 +1838,7 @@
           const meta = `${item.code} · ${item.variant} · ${item.release}`;
           const thumbUrl = CAR_THUMBS[item.code] || "";
           const thumb = thumbUrl
-            ? `<div class="w-16 h-11 rounded bg-white border theme-border flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="${thumbUrl}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" loading="lazy" /></div>`
+            ? `<div class="w-16 h-11 rounded bg-white border theme-border flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="${thumbUrl}" data-full="${item._kind === "pin" ? pinPhotoUrl(item.id) : ""}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" loading="lazy" /></div>`
             : `<div class="w-16 h-11 rounded theme-subtle border theme-border flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 theme-text-muted opacity-60"></i></div>`;
 
           const regBtn = ownsReg
@@ -1933,7 +1933,7 @@
         return `
           <div class="theme-row flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 transition-colors">
             <div class="flex items-center gap-3.5 min-w-0">
-              ${pinThumb ? `<div class="w-12 h-12 rounded bg-white border theme-border flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="${pinThumb}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" loading="lazy" /></div>` : ""}
+              ${pinThumb ? `<div class="w-12 h-12 rounded bg-white border theme-border flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="${pinThumb}" data-full="${pinPhotoUrl(item.id)}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" loading="lazy" /></div>` : ""}
               <div class="min-w-0">
                 <div class="text-sm font-semibold">${escapeHtml(item.name)} ${suggestBtnHtml(`Pin: ${item.name} (${item.category}${item.variant ? " · " + item.variant : ""})`)}${item.marketUsd ? ` <span class="inline-flex items-center px-2 py-0.5 rounded border font-bold text-[10px] align-middle" style="background:#FFFFFF;color:#111827;border-color:#D1D5DB">US$${Number(item.marketUsd).toLocaleString()}</span>` : ""}</div>
                 <div class="text-xs theme-text-muted mt-0.5">${escapeHtml(meta)}</div>
@@ -2195,6 +2195,9 @@
       document.getElementById("imageLightboxImg").src = "";
     }
 
+    const PIN_PHOTO_IDS = new Set(["MOE-007", "MOE-008", "MOE-009", "MOE-010", "MOE-011", "MOE-012", "MOE-013", "MOE-014", "MOE-015", "MOE-016", "MOE-017", "MOE-018", "MOE-019", "MOE-020", "MOE-021", "MOE-022", "MOE-023", "MOE-024", "MOE-025", "MOE-026", "MOE-027", "MOE-028", "MOE-029", "MOE-030", "MOE-031", "MOE-032", "MOE-033", "MOE-034", "MOE-035", "MOE-036", "MOE-037", "MOE-038", "MOE-039", "MOE-040", "MOE-041", "MOE-042", "MOE-043", "MOE-044", "MOE-045", "MOE-046", "MOE-047", "MOE-048", "MOE-049", "MOE-050", "MOE-051", "MOE-052", "MOE-053", "MOE-054", "MOE-055", "MOE-056", "MOE-057", "MOE-058", "MOE-059", "MOE-062", "OFF-001", "OFF-003", "OFF-004", "OFF-005", "OFF-006", "OFF-007", "OFF-008", "OFF-009", "OFF-010", "OFF-011", "OFF-012", "OFF-014", "OFF-015", "OFF-016", "OFF-017", "OFF-018", "OFF-019", "OFF-020", "OFF-021", "OFF-022", "OFF-023", "OFF-024", "OFF-025", "OFF-026", "OFF-027", "OFF-028", "OFF-029", "OFF-031", "OFF-032", "OFF-033", "OFF-034", "OFF-035", "OFF-036", "OFF-037", "OFF-038", "OFF-039", "OFF-040", "OFF-041", "OFF-042", "OFF-043", "OFF-044", "OFF-045", "OFF-046", "OFF-047", "OFF-048", "OFF-050", "OFF-051", "OFF-052", "OFF-054", "OFF-055", "OFF-056", "OFF-057", "OFF-058", "OFF-059", "OFF-061", "OFF-062", "OFF-063", "OFF-065", "OFF-067", "OFF-068", "OFF-069", "OFF-071", "OFF-072", "OFF-073", "OFF-074", "OFF-076", "OFF-078", "OFF-080", "OFF-081", "OFF-082", "OFF-083", "OFF-084", "OFF-085", "OFF-086", "OFF-087", "OFF-088", "OFF-089", "OFF-090", "OFF-091", "OFF-093", "OFF-094", "OFF-095", "OFF-096", "OFF-098", "OFF-100", "OFF-101", "OFF-102", "OFF-103", "OFF-104", "OFF-105", "OFF-107", "OFF-108", "OFF-109", "OFF-111", "OFF-112", "OFF-113", "OFF-114", "OFF-115", "OFF-117", "OFF-118", "OFF-119", "OFF-120", "OFF-122", "OFF-123", "OFF-124", "OFF-125", "OFF-126", "OFF-127", "PIN-510PS-BLK", "PIN-510PS-BLU", "PIN-510PS-GRN", "PIN-510WG-GRN", "PIN-620-GRY", "PIN-KPGC10-WHT"]
+);
+    function pinPhotoUrl(id) { return PIN_PHOTO_IDS.has(id) ? `https://zzabydvzrdxmnihtkfuc.supabase.co/storage/v1/object/public/pin-photos/${id}.jpg` : ""; }
     function suggestBtnHtml(label) {
       return `<button type="button" class="suggest-edit-btn text-[11px] font-medium theme-text-muted underline underline-offset-2" data-suggest-label="${escapeHtml(label)}">Suggest edit</button>`;
     }
@@ -2526,8 +2529,8 @@
       document.querySelectorAll(".price-type-btn").forEach(btn => btn.addEventListener("click", () => { state.priceType = btn.dataset.priceType; renderPriceGuide(); }));
       document.addEventListener("click", e => {
         const img = e.target.closest("img");
-        if (img && img.src && img.src.startsWith("data:image") && !img.closest("#imageLightbox")) {
-          openImageLightbox(img.src, img.alt || "");
+        if (img && img.src && (img.src.startsWith("data:image") || img.dataset.full) && !img.closest("#imageLightbox")) {
+          openImageLightbox(img.dataset.full || img.src, img.alt || "");
         }
       });
       document.getElementById("imageLightbox")?.addEventListener("click", e => {
