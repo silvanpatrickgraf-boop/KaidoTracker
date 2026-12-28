@@ -982,7 +982,27 @@
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-[#161618] border border-[#2A2A30] text-white text-xs font-medium px-4 py-2.5 rounded shadow-lg"></div>
 
-    <div id="imageLightbox" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.82)" role="dialog" aria-label="Enlarged picture">
+    <div id="suggestModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.72)" role="dialog" aria-label="Suggest a correction">
+    <div class="theme-surface border rounded-lg shadow-2xl w-full max-w-md p-5">
+      <h2 class="text-lg font-bold">Suggest a correction</h2>
+      <p class="text-sm theme-text-muted mt-1">For: <span id="suggestItemLabel" class="font-semibold"></span></p>
+      <p class="text-xs theme-text-muted mt-1">Price updates, corrections, missing variants — reviewed by active diecast collectors before anything changes.</p>
+      <label class="block text-xs font-semibold mt-4 mb-1" for="suggestType">Type</label>
+      <select id="suggestType" class="theme-input border w-full px-3 py-2.5 text-sm">
+        <option>Price update</option><option>Correction</option><option>Missing variant / pin</option><option>Photo</option><option>Other</option>
+      </select>
+      <label class="block text-xs font-semibold mt-3 mb-1" for="suggestMessage">Your suggestion</label>
+      <textarea id="suggestMessage" rows="4" class="theme-input border w-full px-3 py-2.5 text-sm" placeholder="e.g. Last sold US$3,600 on eBay on 20 Dec, link: ..."></textarea>
+      <label class="block text-xs font-semibold mt-3 mb-1" for="suggestName">Your name / handle (optional)</label>
+      <input id="suggestName" type="text" class="theme-input border w-full px-3 py-2.5 text-sm" placeholder="Collector handle" />
+      <div class="flex gap-2 mt-4">
+        <button type="button" id="suggestSend" class="px-4 py-2.5 rounded text-sm font-semibold seg-active flex-1">Send suggestion</button>
+        <button type="button" id="suggestCancel" class="px-4 py-2.5 rounded text-sm font-semibold border">Cancel</button>
+      </div>
+      <p class="text-[11px] theme-text-muted mt-2">Opens your email app with the suggestion pre-filled.</p>
+    </div>
+  </div>
+  <div id="imageLightbox" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.82)" role="dialog" aria-label="Enlarged picture">
     <figure class="max-w-full text-center">
       <img id="imageLightboxImg" alt="" class="mx-auto rounded bg-white p-2 shadow-2xl" style="width:min(92vw,560px);max-height:82vh;object-fit:contain" />
       <figcaption id="imageLightboxCaption" class="text-white text-sm font-medium mt-3"></figcaption>
@@ -1887,7 +1907,7 @@
             <div class="flex items-center gap-3.5 min-w-0">
               ${pinThumb ? `<div class="w-12 h-12 rounded bg-white border theme-border flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="${pinThumb}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" loading="lazy" /></div>` : ""}
               <div class="min-w-0">
-                <div class="text-sm font-semibold">${escapeHtml(item.name)}${item.marketUsd ? ` <span class="inline-flex items-center px-2 py-0.5 rounded border font-bold text-[10px] align-middle" style="background:#FFFFFF;color:#111827;border-color:#D1D5DB">US$${Number(item.marketUsd).toLocaleString()}</span>` : ""}</div>
+                <div class="text-sm font-semibold">${escapeHtml(item.name)} ${suggestBtnHtml(`Pin: ${item.name} (${item.category}${item.variant ? " · " + item.variant : ""})`)}${item.marketUsd ? ` <span class="inline-flex items-center px-2 py-0.5 rounded border font-bold text-[10px] align-middle" style="background:#FFFFFF;color:#111827;border-color:#D1D5DB">US$${Number(item.marketUsd).toLocaleString()}</span>` : ""}</div>
                 <div class="text-xs theme-text-muted mt-0.5">${escapeHtml(meta)}</div>
               </div>
             </div>
@@ -2130,7 +2150,7 @@
                 <div class="text-xs theme-text-muted mt-0.5">${escapeHtml(item.code)} · ${escapeHtml(item.release || "")}${item.note ? ` · ${escapeHtml(item.note)}` : ""}</div>
               </div>
             </div>
-            <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">${pricePillsHtml(item) || '<span class="text-sm theme-text-muted">—</span>'}</div>
+            <div class="flex flex-col items-end gap-1.5 shrink-0"><div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5">${pricePillsHtml(item) || '<span class="text-sm theme-text-muted">—</span>'}</div>${suggestBtnHtml(`${item._kind === "pin" ? "Pin" : "Car"}: ${item.name} (${item.code})`)}</div>
           </div>`;
       }).join("");
     }
@@ -2146,6 +2166,17 @@
       document.getElementById("imageLightbox").classList.add("hidden");
       document.getElementById("imageLightboxImg").src = "";
     }
+
+    function suggestBtnHtml(label) {
+      return `<button type="button" class="suggest-edit-btn text-[11px] font-medium theme-text-muted underline underline-offset-2" data-suggest-label="${escapeHtml(label)}">Suggest edit</button>`;
+    }
+    let suggestCurrentLabel = "";
+    function openSuggest(label) {
+      suggestCurrentLabel = label || "Kaido Tracker";
+      document.getElementById("suggestItemLabel").textContent = suggestCurrentLabel;
+      document.getElementById("suggestModal").classList.remove("hidden");
+    }
+    function closeSuggest() { document.getElementById("suggestModal").classList.add("hidden"); }
 
     function renderAll() {
       renderGarage();
@@ -2406,7 +2437,23 @@
       document.getElementById("imageLightbox")?.addEventListener("click", e => {
         if (e.target.id === "imageLightbox" || e.target.id === "imageLightboxClose") closeImageLightbox();
       });
-      document.addEventListener("keydown", e => { if (e.key === "Escape") closeImageLightbox(); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") { closeImageLightbox(); closeSuggest(); } });
+      document.addEventListener("click", e => {
+        const btn = e.target.closest(".suggest-edit-btn");
+        if (btn) openSuggest(btn.dataset.suggestLabel);
+      });
+      document.getElementById("suggestCancel")?.addEventListener("click", closeSuggest);
+      document.getElementById("suggestModal")?.addEventListener("click", e => { if (e.target.id === "suggestModal") closeSuggest(); });
+      document.getElementById("suggestSend")?.addEventListener("click", () => {
+        const type = document.getElementById("suggestType").value;
+        const msg = document.getElementById("suggestMessage").value.trim();
+        const name = document.getElementById("suggestName").value.trim();
+        if (!msg) { document.getElementById("suggestMessage").focus(); return; }
+        const subject = encodeURIComponent(`Kaido Tracker suggestion: ${suggestCurrentLabel}`);
+        const body = encodeURIComponent(`Item: ${suggestCurrentLabel}\nType: ${type}\n\n${msg}\n\nFrom: ${name || "(anonymous collector)"}`);
+        window.location.href = `mailto:silvanpatrick.graf@gmail.com?subject=${subject}&body=${body}`;
+        closeSuggest();
+      });
 
     document.getElementById("pinsSearchInput").addEventListener("input", e => {
       state.pinsSearch = e.target.value;
