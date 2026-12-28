@@ -609,6 +609,11 @@
         <span id="priceGuideBadge" class="text-xs font-medium theme-text-muted theme-surface border px-3 py-1.5 rounded self-start sm:self-auto"></span>
       </div>
       <div id="priceGuideStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      <div class="flex gap-2" role="group" aria-label="Price guide type">
+        <button type="button" data-price-type="all" class="price-type-btn px-4 py-2 text-sm font-semibold border">All</button>
+        <button type="button" data-price-type="cars" class="price-type-btn px-4 py-2 text-sm font-semibold border">Cars</button>
+        <button type="button" data-price-type="pins" class="price-type-btn px-4 py-2 text-sm font-semibold border">Pins</button>
+      </div>
       <div class="flex flex-col sm:flex-row gap-3">
         <div class="relative flex-1">
           <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -1063,6 +1068,7 @@
       priceSearch: "",
       priceEdition: "all",
       priceSort: "code",
+      priceType: "all",
       pinsSearch: "",
       dropsFilter: "all",
       dropsSearch: "",
@@ -2072,20 +2078,29 @@
     }
 
     function renderPriceGuide() {
-      const priced = CARS_CATALOG.filter(c => c.marketUsd);
+      const type = state.priceType || "all";
+      document.querySelectorAll(".price-type-btn").forEach(btn => {
+        const active = btn.dataset.priceType === type;
+        btn.style.background = active ? "#111827" : "";
+        btn.style.color = active ? "#FFFFFF" : "";
+      });
+      const carItems = CARS_CATALOG.map(c => ({...c, _kind: "car"}));
+      const pinItems = PINS_CATALOG.map(pin => ({...pin, _kind: "pin", edition: pin.category, note: [pin.variant, pin.description, pin.reverse ? `Reverse ${pin.reverse}` : "", pin.quantity ? `Qty ${pin.quantity}` : "", pin.release].filter(Boolean).join(" · ")}));
+      const pool = type === "cars" ? carItems : type === "pins" ? pinItems : [...carItems, ...pinItems];
+      const priced = pool.filter(c => c.marketUsd);
       const totalValue = priced.reduce((n, c) => n + c.marketUsd, 0);
       const top = [...priced].sort((a, b) => b.marketUsd - a.marketUsd)[0];
-      document.getElementById("priceGuideBadge").textContent = `${priced.length} of ${CARS_CATALOG.length} models priced`;
+      document.getElementById("priceGuideBadge").textContent = `${priced.length} of ${pool.length} ${type === "pins" ? "pins" : type === "cars" ? "models" : "items"} priced`;
       const stat = (label, value) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div></div>`;
       document.getElementById("priceGuideStats").innerHTML =
-        stat("Models priced", priced.length) +
-        stat("Chase prices", CARS_CATALOG.filter(c => c.chaseMarketUsd).length) +
+        stat(type === "pins" ? "Pins priced" : type === "cars" ? "Models priced" : "Items priced", priced.length) +
+        stat("Chase prices", pool.filter(c => c.chaseMarketUsd).length) +
         stat("Full set value", `~US$${totalValue.toLocaleString()}`) +
-        stat("Top model", top ? `${top.code} · US$${top.marketUsd.toLocaleString()}` : "—");
+        stat("Top item", top ? `${top._kind === "pin" ? top.name : top.code} · US$${top.marketUsd.toLocaleString()}` : "—");
       const q = state.priceSearch.trim().toLowerCase();
-      let rows = CARS_CATALOG.filter(item => {
+      let rows = pool.filter(item => {
         if (state.priceEdition !== "all" && !(item.editions || [item.edition]).includes(state.priceEdition)) return false;
-        if (q && !`${item.name} ${item.code} ${item.edition || ""} ${item.note || ""} ${item.casting || ""}`.toLowerCase().includes(q)) return false;
+        if (q && !`${item.name} ${item.code} ${item.edition || ""} ${item.note || ""} ${item.casting || ""} ${item.variant || ""} ${item.description || ""}`.toLowerCase().includes(q)) return false;
         return true;
       });
       if (state.priceSort === "high") rows.sort((a, b) => (b.marketUsd || 0) - (a.marketUsd || 0));
@@ -2096,8 +2111,8 @@
       listEl.classList.toggle("hidden", rows.length === 0);
       emptyEl.classList.toggle("hidden", rows.length !== 0);
       listEl.innerHTML = rows.map(item => {
-        const thumbUrl = CAR_THUMBS[item.code] || "";
-        const owned = state.ownedCars[item.id] || state.ownedCars[`${item.id}-CHASE`];
+        const thumbUrl = item._kind === "pin" ? (PIN_THUMBS[item.id] || "") : (CAR_THUMBS[item.code] || "");
+        const owned = item._kind === "pin" ? state.ownedPins[item.id] : (state.ownedCars[item.id] || state.ownedCars[`${item.id}-CHASE`]);
         return `
           <div class="theme-row flex items-center justify-between gap-3 px-4 py-3">
             <div class="flex items-center gap-3.5 min-w-0">
@@ -2361,6 +2376,7 @@
       state.priceSort = e.target.value; renderPriceGuide();
       if (window.lucide) window.lucide.createIcons();
     });
+      document.querySelectorAll(".price-type-btn").forEach(btn => btn.addEventListener("click", () => { state.priceType = btn.dataset.priceType; renderPriceGuide(); }));
 
     document.getElementById("pinsSearchInput").addEventListener("input", e => {
       state.pinsSearch = e.target.value;
