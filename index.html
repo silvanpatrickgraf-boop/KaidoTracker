@@ -232,7 +232,7 @@
             <p class="text-[11px] theme-text-muted mt-1">1:64 Collector Edition · Community Beta</p>
           </button>
 
-          <button id="accountBtn" type="button" class="btn-outline px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5">
+          <button id="accountBtn" type="button" style="white-space:nowrap;flex-shrink:0" class="btn-outline px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5">
             <i data-lucide="user" class="w-3.5 h-3.5"></i><span id="accountBtnLabel">Log in</span>
           </button>
           <!-- Mobile Theme Toggle -->
@@ -986,7 +986,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-[#161618] border border-[#2A2A30] text-white text-xs font-medium px-4 py-2.5 rounded shadow-lg"></div>
 
-    <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.72)" role="dialog" aria-label="Account">
+    <div id="authModal" class="fixed inset-0 z-50 items-center justify-center p-4" style="display:none;background:rgba(0,0,0,0.72)" role="dialog" aria-label="Account">
     <div class="theme-surface border rounded-lg shadow-2xl w-full max-w-md p-5">
       <h2 class="text-lg font-bold" id="authTitle">Welcome, collector</h2>
       <p class="text-sm theme-text-muted mt-1" id="authSubtitle">Log in to sync your garage across devices. Browsing stays free without an account.</p>
@@ -2539,24 +2539,24 @@
         if (btn) openSuggest(btn.dataset.suggestLabel);
       });
       document.getElementById("suggestCancel")?.addEventListener("click", closeSuggest);
-      document.getElementById("accountBtn")?.addEventListener("click", () => { sbRenderAuth(); document.getElementById("authModal").classList.remove("hidden"); });
-      document.getElementById("authCloseBtn")?.addEventListener("click", () => document.getElementById("authModal").classList.add("hidden"));
-      document.getElementById("authModal")?.addEventListener("click", e => { if (e.target.id === "authModal") e.target.classList.add("hidden"); });
+      document.getElementById("accountBtn")?.addEventListener("click", () => { sbRenderAuth(); const m=document.getElementById("authModal"); m.style.display="flex"; });
+      document.getElementById("authCloseBtn")?.addEventListener("click", () => document.getElementById("authModal").style.display="none");
+      document.getElementById("authModal")?.addEventListener("click", e => { if (e.target.id === "authModal") e.target.style.display="none"; });
       const authCreds = () => ({ email: document.getElementById("authEmail").value.trim(), password: document.getElementById("authPassword").value });
       document.getElementById("authLoginBtn")?.addEventListener("click", async () => {
         const st = document.getElementById("authStatus"); st.textContent = "Logging in…";
         const { error } = await sb().auth.signInWithPassword(authCreds());
         st.textContent = error ? error.message : "Welcome back! Garage syncing…";
-        if (!error) setTimeout(() => document.getElementById("authModal").classList.add("hidden"), 900);
+        if (!error) setTimeout(() => document.getElementById("authModal").style.display="none", 900);
       });
       document.getElementById("authRegisterBtn")?.addEventListener("click", async () => {
         const st = document.getElementById("authStatus"); st.textContent = "Creating account…";
         const { data, error } = await sb().auth.signUp(authCreds());
         if (error) st.textContent = error.message;
-        else if (data.session) { st.textContent = "Account created — garage syncing…"; setTimeout(() => document.getElementById("authModal").classList.add("hidden"), 900); }
+        else if (data.session) { st.textContent = "Account created — garage syncing…"; setTimeout(() => document.getElementById("authModal").style.display="none", 900); }
         else st.textContent = "Almost there — check your email to confirm your account, then log in.";
       });
-      document.getElementById("authLogoutBtn")?.addEventListener("click", async () => { await sb().auth.signOut(); document.getElementById("authModal").classList.add("hidden"); });
+      document.getElementById("authLogoutBtn")?.addEventListener("click", async () => { await sb().auth.signOut(); document.getElementById("authModal").style.display="none"; });
       sbInitAuth();
       document.getElementById("suggestModal")?.addEventListener("click", e => { if (e.target.id === "suggestModal") closeSuggest(); });
       document.getElementById("suggestSend")?.addEventListener("click", async () => {
@@ -2567,6 +2567,7 @@
         if (!msg) { document.getElementById("suggestMessage").focus(); return; }
         const btn = document.getElementById("suggestSend");
         btn.disabled = true; btn.textContent = "Sending…";
+        try {
         let sent = false;
         if (sb()) {
           const { error } = await sb().from("suggestions").insert({ item_label: suggestCurrentLabel, type, message: msg, handle: name || null });
