@@ -999,7 +999,7 @@
         <button type="button" id="suggestSend" class="px-4 py-2.5 rounded text-sm font-semibold seg-active flex-1">Send suggestion</button>
         <button type="button" id="suggestCancel" class="px-4 py-2.5 rounded text-sm font-semibold border">Cancel</button>
       </div>
-      <p class="text-[11px] theme-text-muted mt-2">Opens your email app with the suggestion pre-filled.</p>
+      <p id="suggestStatus" class="text-[11px] theme-text-muted mt-2"></p>
     </div>
   </div>
   <div id="imageLightbox" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.82)" role="dialog" aria-label="Enlarged picture">
@@ -2444,15 +2444,29 @@
       });
       document.getElementById("suggestCancel")?.addEventListener("click", closeSuggest);
       document.getElementById("suggestModal")?.addEventListener("click", e => { if (e.target.id === "suggestModal") closeSuggest(); });
-      document.getElementById("suggestSend")?.addEventListener("click", () => {
+      document.getElementById("suggestSend")?.addEventListener("click", async () => {
         const type = document.getElementById("suggestType").value;
         const msg = document.getElementById("suggestMessage").value.trim();
         const name = document.getElementById("suggestName").value.trim();
+        const status = document.getElementById("suggestStatus");
         if (!msg) { document.getElementById("suggestMessage").focus(); return; }
-        const subject = encodeURIComponent(`Kaido Tracker suggestion: ${suggestCurrentLabel}`);
-        const body = encodeURIComponent(`Item: ${suggestCurrentLabel}\nType: ${type}\n\n${msg}\n\nFrom: ${name || "(anonymous collector)"}`);
-        window.location.href = `mailto:silvanpatrick.graf@gmail.com?subject=${subject}&body=${body}`;
-        closeSuggest();
+        const btn = document.getElementById("suggestSend");
+        btn.disabled = true; btn.textContent = "Sending…";
+        const data = new URLSearchParams();
+        data.append("entry.484532585", suggestCurrentLabel);
+        data.append("entry.906599306", type);
+        data.append("entry.908499022", msg);
+        if (name) data.append("entry.1450852670", name);
+        try {
+          await fetch("https://docs.google.com/forms/d/e/1FAIpQLSe70B4ocSp9jYYRIicx7a_sPKI-swc4W0GXWCS8M46TDQmJwg/formResponse", { method: "POST", mode: "no-cors", body: data });
+          status.textContent = "Thanks! Suggestion sent for collector review.";
+          document.getElementById("suggestMessage").value = "";
+          setTimeout(closeSuggest, 1400);
+        } catch (err) {
+          status.textContent = "Could not send — please try again.";
+        } finally {
+          btn.disabled = false; btn.textContent = "Send suggestion";
+        }
       });
 
     document.getElementById("pinsSearchInput").addEventListener("input", e => {
