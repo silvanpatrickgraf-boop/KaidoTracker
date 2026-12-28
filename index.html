@@ -610,10 +610,10 @@
         <span id="priceGuideBadge" class="text-xs font-medium theme-text-muted theme-surface border px-3 py-1.5 rounded self-start sm:self-auto"></span>
       </div>
       <div id="priceGuideStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-      <div class="flex gap-2" role="group" aria-label="Price guide type">
-        <button type="button" data-price-type="all" class="price-type-btn px-4 py-2 text-sm font-semibold border">All</button>
-        <button type="button" data-price-type="cars" class="price-type-btn px-4 py-2 text-sm font-semibold border">Cars</button>
-        <button type="button" data-price-type="pins" class="price-type-btn px-4 py-2 text-sm font-semibold border">Pins</button>
+      <div class="inline-flex theme-subtle p-1 rounded-md border flex-wrap" role="group" aria-label="Price guide type">
+        <button type="button" data-price-type="all" class="price-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
+        <button type="button" data-price-type="cars" class="price-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Cars</button>
+        <button type="button" data-price-type="pins" class="price-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Pins</button>
       </div>
       <div class="flex flex-col sm:flex-row gap-3">
         <div class="relative flex-1">
@@ -2089,8 +2089,8 @@
       const type = state.priceType || "all";
       document.querySelectorAll(".price-type-btn").forEach(btn => {
         const active = btn.dataset.priceType === type;
-        btn.style.background = active ? "#111827" : "";
-        btn.style.color = active ? "#FFFFFF" : "";
+        btn.classList.toggle("seg-active", active);
+        btn.classList.toggle("seg-inactive", !active);
       });
       const carItems = CARS_CATALOG.map(c => ({...c, _kind: "car"}));
       const pinItems = PINS_CATALOG.map(pin => ({...pin, _kind: "pin", edition: pin.category, note: [pin.variant, pin.description, pin.reverse ? `Reverse ${pin.reverse}` : "", pin.quantity ? `Qty ${pin.quantity}` : "", pin.release].filter(Boolean).join(" · ")}));
