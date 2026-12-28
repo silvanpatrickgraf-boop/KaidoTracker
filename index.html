@@ -6,6 +6,7 @@
   <title>Kaido Tracker — 1:64 Collector Edition</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -231,6 +232,9 @@
             <p class="text-[11px] theme-text-muted mt-1">1:64 Collector Edition · Community Beta</p>
           </button>
 
+          <button id="accountBtn" type="button" class="btn-outline px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5">
+            <i data-lucide="user" class="w-3.5 h-3.5"></i><span id="accountBtnLabel">Log in</span>
+          </button>
           <!-- Mobile Theme Toggle -->
           <button id="themeToggleMobile" type="button" class="sm:hidden btn-outline px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5" aria-label="Toggle theme">
             <i data-lucide="sun-moon" class="w-3.5 h-3.5"></i>
@@ -982,7 +986,30 @@
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-[#161618] border border-[#2A2A30] text-white text-xs font-medium px-4 py-2.5 rounded shadow-lg"></div>
 
-    <div id="suggestModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.72)" role="dialog" aria-label="Suggest a correction">
+    <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.72)" role="dialog" aria-label="Account">
+    <div class="theme-surface border rounded-lg shadow-2xl w-full max-w-md p-5">
+      <h2 class="text-lg font-bold" id="authTitle">Welcome, collector</h2>
+      <p class="text-sm theme-text-muted mt-1" id="authSubtitle">Log in to sync your garage across devices. Browsing stays free without an account.</p>
+      <div id="authForm">
+        <label class="block text-xs font-semibold mt-4 mb-1" for="authEmail">Email</label>
+        <input id="authEmail" type="email" autocomplete="email" class="theme-input border w-full px-3 py-2.5 text-sm" placeholder="you@example.com" />
+        <label class="block text-xs font-semibold mt-3 mb-1" for="authPassword">Password</label>
+        <input id="authPassword" type="password" autocomplete="current-password" class="theme-input border w-full px-3 py-2.5 text-sm" placeholder="••••••••" />
+        <div class="flex gap-2 mt-4">
+          <button type="button" id="authLoginBtn" class="px-4 py-2.5 rounded text-sm font-semibold seg-active flex-1">Log in</button>
+          <button type="button" id="authRegisterBtn" class="px-4 py-2.5 rounded text-sm font-semibold border flex-1">Create account</button>
+        </div>
+      </div>
+      <div id="authLoggedIn" class="hidden">
+        <p class="text-sm mt-3">Signed in as <span id="authUserEmail" class="font-semibold"></span></p>
+        <p class="text-xs theme-text-muted mt-1" id="authSyncStatus">Garage syncs automatically.</p>
+        <button type="button" id="authLogoutBtn" class="mt-4 px-4 py-2.5 rounded text-sm font-semibold border w-full">Log out</button>
+      </div>
+      <p id="authStatus" class="text-xs theme-text-muted mt-3"></p>
+      <button type="button" id="authCloseBtn" class="mt-2 px-4 py-2 rounded text-sm font-medium border w-full">Close</button>
+    </div>
+  </div>
+  <div id="suggestModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.72)" role="dialog" aria-label="Suggest a correction">
     <div class="theme-surface border rounded-lg shadow-2xl w-full max-w-md p-5">
       <h2 class="text-lg font-bold">Suggest a correction</h2>
       <p class="text-sm theme-text-muted mt-1">For: <span id="suggestItemLabel" class="font-semibold"></span></p>
@@ -1171,6 +1198,7 @@
           drops: state.drops,
           marketListings: state.marketListings
         }));
+        if (typeof sbQueuePush === "function") sbQueuePush();
       } catch (e) {}
     }
 
@@ -2178,6 +2206,74 @@
     }
     function closeSuggest() { document.getElementById("suggestModal").classList.add("hidden"); }
 
+    const SUPABASE_URL = "https://zzabydvzrdxmnihtkfuc.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_KrRMJ4nc_6IapfP-30Btjg_zdKlNqMF";
+    let sbClient = null, sbUser = null, sbSyncTimer = null, sbPulling = false;
+    function sb() {
+      if (!sbClient && window.supabase) sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      return sbClient;
+    }
+    function garageRowsFromState() {
+      const rows = [];
+      const push = (map, wishlist) => Object.entries(map || {}).forEach(([key, v]) => {
+        const chase = key.endsWith("-CHASE");
+        rows.push({ user_id: sbUser.id, item_id: chase ? key.slice(0, -6) : key, variant_key: chase ? "chase" : "regular",
+          qty: Math.max(1, Number(v && v.qty) || 1), price_paid: v && v.price ? Number(v.price) : null,
+          currency: (v && v.currency) || state.defaultCurrency || "HKD", wishlist });
+      });
+      push(state.ownedCars, false); push(state.ownedPins, false);
+      Object.keys(state.wishlistCars || {}).forEach(id => rows.push({ user_id: sbUser.id, item_id: id, variant_key: "regular", qty: 1, wishlist: true }));
+      Object.keys(state.wishlistPins || {}).forEach(id => rows.push({ user_id: sbUser.id, item_id: id, variant_key: "regular", qty: 1, wishlist: true }));
+      return rows;
+    }
+    async function sbPushGarage() {
+      if (!sbUser || sbPulling || !sb()) return;
+      const rows = garageRowsFromState();
+      await sb().from("garage_items").delete().eq("user_id", sbUser.id);
+      if (rows.length) await sb().from("garage_items").insert(rows);
+      const el = document.getElementById("authSyncStatus");
+      if (el) el.textContent = `Garage synced · ${rows.length} entries · ${new Date().toLocaleTimeString()}`;
+    }
+    function sbQueuePush() {
+      if (!sbUser) return;
+      clearTimeout(sbSyncTimer); sbSyncTimer = setTimeout(sbPushGarage, 1200);
+    }
+    async function sbPullGarage() {
+      if (!sbUser || !sb()) return;
+      sbPulling = true;
+      const { data } = await sb().from("garage_items").select("*").eq("user_id", sbUser.id);
+      if (data && data.length) {
+        data.forEach(r => {
+          const key = r.variant_key === "chase" ? `${r.item_id}-CHASE` : r.item_id;
+          const isPin = PINS_CATALOG.some(pin => pin.id === r.item_id);
+          if (r.wishlist) { (isPin ? state.wishlistPins : state.wishlistCars)[r.item_id] = true; }
+          else { (isPin ? state.ownedPins : state.ownedCars)[key] = { qty: r.qty, price: r.price_paid || 0, currency: r.currency || "HKD" }; }
+        });
+        saveState(); renderAll();
+      } else if (Object.keys(state.ownedCars).length || Object.keys(state.ownedPins).length) {
+        sbPulling = false; await sbPushGarage(); return;
+      }
+      sbPulling = false;
+    }
+    function sbRenderAuth() {
+      const label = document.getElementById("accountBtnLabel");
+      if (label) label.textContent = sbUser ? (sbUser.email || "Account").split("@")[0] : "Log in";
+      document.getElementById("authForm")?.classList.toggle("hidden", !!sbUser);
+      document.getElementById("authLoggedIn")?.classList.toggle("hidden", !sbUser);
+      if (sbUser) document.getElementById("authUserEmail").textContent = sbUser.email || "";
+    }
+    async function sbInitAuth() {
+      if (!sb()) return;
+      const { data } = await sb().auth.getSession();
+      sbUser = data.session ? data.session.user : null;
+      sbRenderAuth();
+      if (sbUser) sbPullGarage();
+      sb().auth.onAuthStateChange((_e, session) => {
+        const was = sbUser; sbUser = session ? session.user : null; sbRenderAuth();
+        if (sbUser && !was) sbPullGarage();
+      });
+    }
+
     function renderAll() {
       renderGarage();
       renderCars();
@@ -2443,6 +2539,25 @@
         if (btn) openSuggest(btn.dataset.suggestLabel);
       });
       document.getElementById("suggestCancel")?.addEventListener("click", closeSuggest);
+      document.getElementById("accountBtn")?.addEventListener("click", () => { sbRenderAuth(); document.getElementById("authModal").classList.remove("hidden"); });
+      document.getElementById("authCloseBtn")?.addEventListener("click", () => document.getElementById("authModal").classList.add("hidden"));
+      document.getElementById("authModal")?.addEventListener("click", e => { if (e.target.id === "authModal") e.target.classList.add("hidden"); });
+      const authCreds = () => ({ email: document.getElementById("authEmail").value.trim(), password: document.getElementById("authPassword").value });
+      document.getElementById("authLoginBtn")?.addEventListener("click", async () => {
+        const st = document.getElementById("authStatus"); st.textContent = "Logging in…";
+        const { error } = await sb().auth.signInWithPassword(authCreds());
+        st.textContent = error ? error.message : "Welcome back! Garage syncing…";
+        if (!error) setTimeout(() => document.getElementById("authModal").classList.add("hidden"), 900);
+      });
+      document.getElementById("authRegisterBtn")?.addEventListener("click", async () => {
+        const st = document.getElementById("authStatus"); st.textContent = "Creating account…";
+        const { data, error } = await sb().auth.signUp(authCreds());
+        if (error) st.textContent = error.message;
+        else if (data.session) { st.textContent = "Account created — garage syncing…"; setTimeout(() => document.getElementById("authModal").classList.add("hidden"), 900); }
+        else st.textContent = "Almost there — check your email to confirm your account, then log in.";
+      });
+      document.getElementById("authLogoutBtn")?.addEventListener("click", async () => { await sb().auth.signOut(); document.getElementById("authModal").classList.add("hidden"); });
+      sbInitAuth();
       document.getElementById("suggestModal")?.addEventListener("click", e => { if (e.target.id === "suggestModal") closeSuggest(); });
       document.getElementById("suggestSend")?.addEventListener("click", async () => {
         const type = document.getElementById("suggestType").value;
@@ -2452,16 +2567,22 @@
         if (!msg) { document.getElementById("suggestMessage").focus(); return; }
         const btn = document.getElementById("suggestSend");
         btn.disabled = true; btn.textContent = "Sending…";
-        const data = new URLSearchParams();
-        data.append("entry.484532585", suggestCurrentLabel);
-        data.append("entry.906599306", type);
-        data.append("entry.908499022", msg);
-        if (name) data.append("entry.1450852670", name);
-        try {
+        let sent = false;
+        if (sb()) {
+          const { error } = await sb().from("suggestions").insert({ item_label: suggestCurrentLabel, type, message: msg, handle: name || null });
+          sent = !error;
+        }
+        if (!sent) {
+          const data = new URLSearchParams();
+          data.append("entry.484532585", suggestCurrentLabel);
+          data.append("entry.906599306", type);
+          data.append("entry.908499022", msg);
+          if (name) data.append("entry.1450852670", name);
           await fetch("https://docs.google.com/forms/d/e/1FAIpQLSe70B4ocSp9jYYRIicx7a_sPKI-swc4W0GXWCS8M46TDQmJwg/formResponse", { method: "POST", mode: "no-cors", body: data });
-          status.textContent = "Thanks! Suggestion sent for collector review.";
-          document.getElementById("suggestMessage").value = "";
-          setTimeout(closeSuggest, 1400);
+        }
+        status.textContent = "Thanks! Suggestion sent for collector review.";
+        document.getElementById("suggestMessage").value = "";
+        setTimeout(closeSuggest, 1400);
         } catch (err) {
           status.textContent = "Could not send — please try again.";
         } finally {
