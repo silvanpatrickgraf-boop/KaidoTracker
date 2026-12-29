@@ -1508,8 +1508,6 @@
         tile("Cars collected", `${distinctCars} / ${CARS_CATALOG.length}`, `${totalCars} total incl. duplicates`) +
         tile("Pins collected", `${distinctPins} / ${PINS_CATALOG.length}`, "MOE · Offse7 · Gatcha") +
         tile("Wishlist", Object.keys(state.wishlistCars||{}).length + Object.keys(state.wishlistPins||{}).length, "Still hunting");
-      const top = carEntries.map(([k,r]) => { const c = CARS_CATALOG.find(x => x.id === k.replace(/-CHASE$/,"")); if (!c) return null; const unit = k.endsWith("-CHASE") ? (c.chaseMarketUsd||c.marketUsd||0) : (c.marketUsd||0); return { name: c.name + (k.endsWith("-CHASE") ? " (Chase)" : ""), code: c.code, value: unit * getQty(r) }; }).filter(Boolean).sort((a,b) => b.value - a.value).slice(0,5);
-      document.getElementById("homeTop").innerHTML = top.length ? top.map(t => `<div class="flex items-center justify-between px-4 py-3"><div><div class="text-sm font-semibold">${t.name}</div><div class="text-xs theme-text-muted">${t.code}</div></div><div class="text-sm font-bold">~US$${t.value.toLocaleString()}</div></div>`).join("") : `<div class="px-4 py-6 text-sm theme-text-muted">Your garage is empty — add your first car to see it here.</div>`;
     }
     function renderGarage() {
       const chaseCount = sumQty(state.ownedCars, k => k.endsWith("-CHASE"));
