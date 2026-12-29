@@ -1853,7 +1853,7 @@
 
       const carValue = Object.entries(state.ownedCars).reduce((sum,[k,r])=>{const c=CARS_CATALOG.find(x=>x.id===k.replace(/-CHASE$/,""));return c?sum+(k.endsWith("-CHASE")?(c.chaseMarketUsd||c.marketUsd||0):(c.marketUsd||0))*getQty(r):sum;},0);
       const statTile = (label, value, sub) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div><div class="text-[11px] theme-text-muted mt-0.5">${sub}</div></div>`;
-      document.getElementById("carsStats").innerHTML =
+      const _st=document.getElementById("carsStats"); if(_st) _st.innerHTML =
         statTile("Cars collected", `${regularOwnedCount} / ${CARS_CATALOG.length}`, `${totalCarsWithDuplicates} total incl. duplicates`) +
         statTile("Chase owned", chaseOwnedCount, "Chase editions") +
         statTile("Car value", `~US$${carValue.toLocaleString()}`, "Market estimate");
@@ -2025,7 +2025,7 @@
 
       const pinValue = Object.entries(state.ownedPins).reduce((sum,[k,r])=>{const pin=PINS_CATALOG.find(x=>x.id===k);return pin?sum+(pin.marketUsd||0)*getQty(r):sum;},0);
       const statTile = (label, value, sub) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div><div class="text-[11px] theme-text-muted mt-0.5">${sub}</div></div>`;
-      document.getElementById("pinsStats").innerHTML =
+      const _st=document.getElementById("pinsStats"); if(_st) _st.innerHTML =
         statTile("Pins collected", `${pinsOwnedCount} / ${PINS_CATALOG.length}`, `${totalPinsWithDuplicates} total incl. duplicates`) +
         statTile("MOE / Offse7", `${PINS_CATALOG.filter(x=>x.category==="MOE").length} / ${PINS_CATALOG.filter(x=>x.category==="Offse7").length}`, "Pins in catalogue") +
         statTile("Pin value", `~US$${pinValue.toLocaleString()}`, "Market estimate");
@@ -2280,7 +2280,7 @@
       const top = [...priced].sort((a, b) => b.marketUsd - a.marketUsd)[0];
       document.getElementById("priceGuideBadge").textContent = `${priced.length} of ${pool.length} ${type === "pins" ? "pins" : type === "cars" ? "models" : "items"} priced`;
       const stat = (label, value) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div></div>`;
-      document.getElementById("priceGuideStats").innerHTML =
+      const _st=document.getElementById("priceGuideStats"); if(_st) _st.innerHTML =
         stat(type === "pins" ? "Pins priced" : type === "cars" ? "Models priced" : "Items priced", priced.length) +
         stat("Chase prices", pool.filter(c => c.chaseMarketUsd).length) +
         stat("Full set value", `~US$${totalValue.toLocaleString()}`) +
