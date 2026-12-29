@@ -460,22 +460,26 @@
         <span id="pinsOwnedBadge" class="text-xs font-medium theme-text-muted theme-surface border px-3 py-1.5 rounded self-start sm:self-auto">0 of 0 pins owned</span>
       </div>
 
-      <div class="inline-flex theme-subtle p-1 rounded-md border flex-wrap" role="group" aria-label="Pin categories">
-        <button type="button" data-pins-category="all" class="pins-category-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
-        <button type="button" data-pins-category="MOE" class="pins-category-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">MOE</button>
-        <button type="button" data-pins-category="Offse7" class="pins-category-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Offse7</button>
-        <button type="button" data-pins-category="Gatcha" class="pins-category-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Gatcha</button>
-      </div>
-      <!-- Search & All/Missing Toggle -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="relative flex-1">
-          <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="pinsSearchInput" type="text" placeholder="Search by name, code or series" class="theme-input w-full border pl-10 pr-4 py-2.5 text-sm" />
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex theme-subtle p-1 rounded-md border" role="group" aria-label="Filter pins">
+            <button type="button" data-pins-filter="all" class="pins-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
+            <button type="button" data-pins-filter="missing" class="pins-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Missing</button>
+            <button type="button" data-pins-filter="wishlist" class="pins-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Wishlist</button>
+          </div>
+          <div class="inline-flex theme-subtle p-1 rounded-md border" role="group" aria-label="View mode">
+            <button type="button" data-pins-view="list" class="pins-view-btn px-3.5 py-1.5 rounded text-xs font-medium inline-flex items-center gap-1.5 seg-active"><i data-lucide="list" class="w-3.5 h-3.5"></i><span>List</span></button>
+            <button type="button" data-pins-view="grid" class="pins-view-btn px-3.5 py-1.5 rounded text-xs font-medium inline-flex items-center gap-1.5 seg-inactive"><i data-lucide="layout-grid" class="w-3.5 h-3.5"></i><span>Grid</span></button>
+          </div>
         </div>
-        <div class="inline-flex theme-subtle p-1 rounded-md border self-start sm:self-auto" role="group" aria-label="Filter pins">
-          <button type="button" data-pins-filter="all" class="pins-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
-          <button type="button" data-pins-filter="missing" class="pins-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Missing</button>
-          <button type="button" data-pins-filter="wishlist" class="pins-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Wishlist</button>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="pinsSearchInput" type="text" placeholder="Search by name, code or series" class="theme-input w-full border pl-10 pr-4 py-2.5 text-sm" />
+          </div>
+          <select id="pinsCategoryFilter" class="theme-input border px-3 py-2.5 text-sm sm:w-52" aria-label="Filter by pin type">
+            <option value="all">All Pin Types</option><option>MOE</option><option>Offse7</option><option>Gatcha</option>
+          </select>
         </div>
       </div>
 
@@ -1128,6 +1132,7 @@
       carsSearch: "",
       pinsFilter: "all",
       pinsCategory: "all",
+      pinsView: "list",
       priceSearch: "",
       priceEdition: "all",
       priceSort: "code",
@@ -1595,7 +1600,7 @@
       const filteredCarValue = ownedCarEntries.reduce((sum, [k, r]) => { const c = CARS_CATALOG.find(x => x.id === k.replace(/-CHASE$/, "")); const unit = k.endsWith("-CHASE") ? (c.chaseMarketUsd || c.marketUsd || 0) : (c.marketUsd || 0); return sum + unit * getQty(r); }, 0);
       const filteredPinValue = ownedPinEntries.reduce((sum, [k, r]) => { const pin = PINS_CATALOG.find(x => x.id === k); return sum + (pin.marketUsd || 0) * getQty(r); }, 0);
       const filteredGarageValue = filteredCarValue + filteredPinValue;
-      const gstat = (label, value, sub) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div>${sub ? `<div class="text-[11px] theme-text-muted mt-0.5">${sub}</div>` : ""}</div>`;
+      const gstat = (label, value, sub) => `<div class="theme-surface border p-3" ${label === "Garage value" ? 'style="border-color: var(--accent); border-width: 2px;"' : ""}><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div>${sub ? `<div class="text-[11px] theme-text-muted mt-0.5">${sub}</div>` : ""}</div>`;
       const edLabel = gEd === "all" ? "" : ` · ${gEd}`;
       const garageTile = gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, valueSummary ? `Market estimate · paid ${valueSummary}` : "Market estimate, cars + pins");
       let tiles = garageTile;
@@ -1969,6 +1974,7 @@
         statTile("Pins collected", `${pinsOwnedCount} / ${PINS_CATALOG.length}`, `${totalPinsWithDuplicates} total incl. duplicates`) +
         statTile("MOE / Offse7", `${PINS_CATALOG.filter(x=>x.category==="MOE").length} / ${PINS_CATALOG.filter(x=>x.category==="Offse7").length}`, "Pins in catalogue") +
         statTile("Pin value", `~US$${pinValue.toLocaleString()}`, "Market estimate");
+      document.querySelectorAll(".pins-view-btn").forEach(btn => { const a = btn.dataset.pinsView === (state.pinsView || "list"); btn.classList.toggle("seg-active", a); btn.classList.toggle("seg-inactive", !a); });
       const q = state.pinsSearch.trim().toLowerCase();
       const filtered = PINS_CATALOG.filter(item => {
         const isOwned = Boolean(state.ownedPins[item.id]);
@@ -2573,10 +2579,14 @@
       });
     });
 
-    document.querySelectorAll(".pins-category-btn").forEach(btn => {
+    document.getElementById("pinsCategoryFilter")?.addEventListener("change", e => { state.pinsCategory = e.target.value; renderPins(); });
+      document.querySelectorAll(".pins-view-btn").forEach(btn => btn.addEventListener("click", () => { state.pinsView = btn.dataset.pinsView; renderPins(); }));
+      document.querySelectorAll(".pins-category-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         state.pinsCategory = btn.dataset.pinsCategory;
-        document.querySelectorAll(".pins-category-btn").forEach(b => {
+        document.getElementById("pinsCategoryFilter")?.addEventListener("change", e => { state.pinsCategory = e.target.value; renderPins(); });
+      document.querySelectorAll(".pins-view-btn").forEach(btn => btn.addEventListener("click", () => { state.pinsView = btn.dataset.pinsView; renderPins(); }));
+      document.querySelectorAll(".pins-category-btn").forEach(b => {
           const active = b.dataset.pinsCategory === state.pinsCategory;
           b.className = `pins-category-btn px-3.5 py-1.5 rounded text-xs font-medium ${active ? 'seg-active' : 'seg-inactive'}`;
         });
