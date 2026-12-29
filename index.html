@@ -443,6 +443,7 @@
         </div>
       </div>
 
+      <div id="carsStats" class="grid grid-cols-3 gap-3"></div>
       <div id="carsList" class="theme-surface border divide-y theme-divide overflow-hidden shadow-sm"></div>
       <div id="carsEmptyMatch" class="hidden theme-surface border p-8 text-center text-sm theme-text-muted">
         No matching car releases found.
@@ -478,6 +479,7 @@
         </div>
       </div>
 
+      <div id="pinsStats" class="grid grid-cols-3 gap-3"></div>
       <div id="pinsList" class="theme-surface border divide-y theme-divide overflow-hidden shadow-sm"></div>
       <div id="pinsEmptyMatch" class="hidden theme-surface border p-8 text-center text-sm theme-text-muted">
         No matching pins found.
@@ -616,7 +618,7 @@
         <button type="button" data-price-type="cars" class="price-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Cars</button>
         <button type="button" data-price-type="pins" class="price-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Pins</button>
       </div>
-      <div id="priceGuideStats" class="grid grid-cols-3 gap-3"></div>
+      
       <div class="flex flex-col sm:flex-row gap-3">
         <div class="relative flex-1">
           <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -633,6 +635,7 @@
           <option value="chase">Sort: Chase price</option>
         </select>
       </div>
+      <div id="priceGuideStats" class="grid grid-cols-3 gap-3"></div>
       <div id="priceGuideList" class="theme-surface border divide-y theme-divide overflow-hidden shadow-sm"></div>
       <div id="priceGuideEmpty" class="hidden theme-surface border p-8 text-center text-sm theme-text-muted">No matching models.</div>
       <p class="text-xs theme-text-muted">Prices are community-checked last sold values. Spot a newer sale? Tell us and the guide gets sharper — that is how this becomes the reference for Kaidos.</p>
@@ -1620,7 +1623,13 @@
       statsEl.className = "grid grid-cols-3 gap-3";
       statsEl.innerHTML = tiles;
       const edSel = document.getElementById("garageEditionFilter");
-      if (edSel) { edSel.disabled = gType === "custom" || gType === "wishlist"; edSel.style.opacity = edSel.disabled ? "0.4" : ""; }
+      if (edSel) {
+        const opts = gType === "pins" ? ["all","MOE","Offse7","Gatcha"] : gType === "cars" ? ["all","Regular","BLKLTD","LTDEDN","Event Exclusive","Dinner Car","Other Exclusive","Accessory"] : ["all","Regular","BLKLTD","LTDEDN","Event Exclusive","Dinner Car","Other Exclusive","Accessory","MOE","Offse7","Gatcha"];
+        const cur = opts.includes(gEd) ? gEd : "all";
+        if (cur !== gEd) state.garageEdition = "all";
+        edSel.innerHTML = opts.map(o => `<option value="${o}"${o === cur ? " selected" : ""}>${o === "all" ? "All Editions" : o}</option>`).join("");
+        edSel.disabled = gType === "custom" || gType === "wishlist"; edSel.style.opacity = edSel.disabled ? "0.4" : "";
+      }
 
 
       const wishCarCount = Object.keys(state.wishlistCars).length;
@@ -1782,6 +1791,12 @@
         `${regularOwnedCount} of ${CARS_CATALOG.length} releases · ${chaseOwnedCount} chase owned` +
         (totalCarsWithDuplicates > distinctCarsOwned ? ` · ${totalCarsWithDuplicates} total incl. duplicates` : "");
 
+      const carValue = Object.entries(state.ownedCars).reduce((sum,[k,r])=>{const c=CARS_CATALOG.find(x=>x.id===k.replace(/-CHASE$/,""));return c?sum+(k.endsWith("-CHASE")?(c.chaseMarketUsd||c.marketUsd||0):(c.marketUsd||0))*getQty(r):sum;},0);
+      const statTile = (label, value, sub) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div><div class="text-[11px] theme-text-muted mt-0.5">${sub}</div></div>`;
+      document.getElementById("carsStats").innerHTML =
+        statTile("Cars collected", `${regularOwnedCount} / ${CARS_CATALOG.length}`, `${totalCarsWithDuplicates} total incl. duplicates`) +
+        statTile("Chase owned", chaseOwnedCount, "Chase editions") +
+        statTile("Car value", `~US$${carValue.toLocaleString()}`, "Market estimate");
       const q = state.carsSearch.trim().toLowerCase();
       const filtered = CARS_CATALOG.filter(item => {
         const ownsReg = Boolean(state.ownedCars[item.id]);
@@ -1948,6 +1963,12 @@
         `${pinsOwnedCount} of ${PINS_CATALOG.length} pins owned` +
         (totalPinsWithDuplicates > pinsOwnedCount ? ` · ${totalPinsWithDuplicates} total incl. duplicates` : "");
 
+      const pinValue = Object.entries(state.ownedPins).reduce((sum,[k,r])=>{const pin=PINS_CATALOG.find(x=>x.id===k);return pin?sum+(pin.marketUsd||0)*getQty(r):sum;},0);
+      const statTile = (label, value, sub) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div><div class="text-[11px] theme-text-muted mt-0.5">${sub}</div></div>`;
+      document.getElementById("pinsStats").innerHTML =
+        statTile("Pins collected", `${pinsOwnedCount} / ${PINS_CATALOG.length}`, `${totalPinsWithDuplicates} total incl. duplicates`) +
+        statTile("MOE / Offse7", `${PINS_CATALOG.filter(x=>x.category==="MOE").length} / ${PINS_CATALOG.filter(x=>x.category==="Offse7").length}`, "Pins in catalogue") +
+        statTile("Pin value", `~US$${pinValue.toLocaleString()}`, "Market estimate");
       const q = state.pinsSearch.trim().toLowerCase();
       const filtered = PINS_CATALOG.filter(item => {
         const isOwned = Boolean(state.ownedPins[item.id]);
