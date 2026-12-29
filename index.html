@@ -309,7 +309,7 @@
       <div id="homeStats" class="grid grid-cols-3 gap-3"></div>
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-5 border-b theme-border">
         <div>
-          <h1 class="font-display text-3xl sm:text-4xl font-bold">My Garage</h1>
+          
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm theme-text-muted">
             <span id="garageCounter">0 cars · 0 pins</span>
             <label class="inline-flex items-center gap-1.5 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border" title="Default currency for new price entries">
@@ -338,7 +338,7 @@
       <div class="flex flex-col sm:flex-row gap-3">
         <div class="relative flex-1">
           <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          
+          <input id="garageSearchInputTop" type="text" placeholder="Search your garage..." class="theme-input w-full border pl-10 pr-4 py-2 text-sm" />
         </div>
         <select id="garageEditionFilter" class="theme-input border px-3 py-2.5 text-sm sm:w-48" aria-label="Filter garage by edition">
             <option value="all">All Editions</option><option>Regular</option><option>BLKLTD</option><option>LTDEDN</option>
@@ -397,12 +397,7 @@
 
       <!-- Populated Garage Controls + List -->
       <div id="garagePopulated" class="hidden space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="relative flex-1">
-            <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input id="garageSearchInput" type="text" placeholder="Search your garage..." class="theme-input w-full border pl-10 pr-4 py-2 text-sm" />
-          </div>
-        </div>
+        
         <div id="garageList" class="theme-surface border divide-y theme-divide overflow-hidden shadow-sm"></div>
         <div id="garageNoMatches" class="hidden theme-surface border p-8 text-center text-sm theme-text-muted">
           No items in your garage match that filter.
@@ -1501,7 +1496,8 @@
       const carValue = carEntries.reduce((sum,[k,r]) => { const c = CARS_CATALOG.find(x => x.id === k.replace(/-CHASE$/,"")); return c ? sum + (k.endsWith("-CHASE") ? (c.chaseMarketUsd||c.marketUsd||0) : (c.marketUsd||0)) * getQty(r) : sum; }, 0);
       const pinValue = Object.entries(state.ownedPins).reduce((sum,[k,r]) => { const pin = PINS_CATALOG.find(x => x.id === k); return pin ? sum + (pin.marketUsd||0) * getQty(r) : sum; }, 0);
       document.getElementById("homeSub").textContent = `${totalCars} cars · ${distinctPins} pins · ${distinctCars} of ${CARS_CATALOG.length} releases collected`;
-      document.getElementById("homeValue").textContent = `~US$${(carValue + pinValue).toLocaleString()}`;
+      const _cur = state.defaultCurrency || "USD"; const _rates = { USD: [1, "US$"], HKD: [7.8, "HK$"], JPY: [155, "¥"], EUR: [0.92, "€"], GBP: [0.79, "£"], CHF: [0.88, "CHF "], SGD: [1.34, "S$"] }; const _r = _rates[_cur] || _rates.USD;
+      document.getElementById("homeValue").textContent = `~${_r[1]}${Math.round((carValue + pinValue) * _r[0]).toLocaleString()}`;
       const tile = (label, value, sub) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div><div class="text-[11px] theme-text-muted mt-0.5">${sub}</div></div>`;
       document.getElementById("homeStats").innerHTML =
         tile("Cars collected", `${distinctCars} / ${CARS_CATALOG.length}`, `${totalCars} total incl. duplicates`) +
@@ -1667,7 +1663,8 @@
         const opts = gType === "pins" ? ["all","MOE","Offse7","Gatcha"] : gType === "cars" ? ["all","Regular","BLKLTD","LTDEDN","Event Exclusive","Dinner Car","Other Exclusive","Accessory"] : ["all","Regular","BLKLTD","LTDEDN","Event Exclusive","Dinner Car","Other Exclusive","Accessory","MOE","Offse7","Gatcha"];
         const cur = opts.includes(gEd) ? gEd : "all";
         if (cur !== gEd) state.garageEdition = "all";
-        edSel.innerHTML = opts.map(o => `<option value="${o}"${o === cur ? " selected" : ""}>${o === "all" ? "All Editions" : o}</option>`).join("");
+        const _carOpts = opts.filter(o => !["MOE","Offse7","Gatcha","all"].includes(o)); const _pinOpts = opts.filter(o => ["MOE","Offse7","Gatcha"].includes(o));
+        edSel.innerHTML = `<option value="all"${cur === "all" ? " selected" : ""}>All Editions</option>` + (_carOpts.length ? `<optgroup label="Cars">${_carOpts.map(o => `<option value="${o}"${o === cur ? " selected" : ""}>${o}</option>`).join("")}</optgroup>` : "") + (_pinOpts.length ? `<optgroup label="Pins">${_pinOpts.map(o => `<option value="${o}"${o === cur ? " selected" : ""}>${o}</option>`).join("")}</optgroup>` : "");
         edSel.disabled = gType === "custom" || gType === "wishlist"; edSel.style.opacity = edSel.disabled ? "0.4" : "";
       }
 
