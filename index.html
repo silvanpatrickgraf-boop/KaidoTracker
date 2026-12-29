@@ -1655,7 +1655,7 @@
       const filteredCarValue = ownedCarEntries.reduce((sum, [k, r]) => { const c = CARS_CATALOG.find(x => x.id === k.replace(/-CHASE$/, "")); const unit = k.endsWith("-CHASE") ? (c.chaseMarketUsd || c.marketUsd || 0) : (c.marketUsd || 0); return sum + unit * getQty(r); }, 0);
       const filteredPinValue = ownedPinEntries.reduce((sum, [k, r]) => { const pin = PINS_CATALOG.find(x => x.id === k); return sum + (pin.marketUsd || 0) * getQty(r); }, 0);
       const filteredGarageValue = filteredCarValue + filteredPinValue;
-      const gstat = (label, value, sub) => `<div class="theme-surface border p-3" ${label === "Garage value" ? 'style="border-color: var(--accent); border-width: 2px;"' : ""}><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div>${sub ? `<div class="text-[11px] theme-text-muted mt-0.5">${sub}</div>` : ""}</div>`;
+      const gstat = (label, value, sub) => `<div class="p-1"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div>${sub ? `<div class="text-[11px] theme-text-muted mt-0.5">${sub}</div>` : ""}</div>`;
       const edLabel = gEd === "all" ? "" : ` · ${gEd}`;
       const garageTile = gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, valueSummary ? `Market estimate · paid ${valueSummary}` : "Market estimate, cars + pins");
       let tiles = garageTile;
