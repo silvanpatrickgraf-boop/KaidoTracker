@@ -213,7 +213,15 @@
 
   img[src^="data:image"] { cursor: zoom-in; }
     </style>
-</head>
+<style id="polish-v1">
+.seg-active{background:#e63946!important;color:#fff!important}
+.theme-surface{border-radius:14px}
+@media(max-width:640px){body{padding-bottom:72px}}
+#bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:space-around;padding:12px 4px calc(12px + env(safe-area-inset-bottom));background:rgba(15,15,19,.97);border-top:1px solid #26262e;font-size:11px}
+#bottomNav button{color:#9a9aa5;font-weight:600;padding:4px 6px}
+#bottomNav button.on{color:#fff;border-bottom:2px solid #e63946}
+@media(min-width:641px){#bottomNav{display:none}}
+</style></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- App Header -->
@@ -1359,6 +1367,7 @@
         btn.classList.toggle("tab-active", isTarget);
         btn.classList.toggle("tab-inactive", !isTarget);
       });
+      document.querySelectorAll("[data-bottom]").forEach(btn => btn.classList.toggle("on", btn.dataset.bottom === tab));
       document.getElementById("view-home").classList.toggle("hidden", tab !== "home");
       document.getElementById("view-garage").classList.toggle("hidden", tab !== "garage");
       document.getElementById("view-cars").classList.toggle("hidden", tab !== "cars");
@@ -1627,6 +1636,7 @@
         marketWrap.classList.add("hidden");
       }
       const gType = state.garageType || "all", gEd = state.garageEdition || "all";
+      document.querySelectorAll("[data-bottom]").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.bottom)));
       document.querySelectorAll("[data-home-go]").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.homeGo)));
       document.querySelectorAll(".garage-type-btn").forEach(btn => {
         const active = btn.dataset.garageType === gType;
@@ -3260,5 +3270,7 @@
       }, 6000);
     })();
 </script>
-</body>
+<nav id="bottomNav" aria-label="Bottom navigation">
+<button type="button" data-bottom="home">Home</button><button type="button" data-bottom="garage">Garage</button><button type="button" data-bottom="cars">Cars</button><button type="button" data-bottom="pins">Pins</button><button type="button" data-bottom="prices">Prices</button><button type="button" data-bottom="drops">More</button>
+</nav></body>
 </html>
