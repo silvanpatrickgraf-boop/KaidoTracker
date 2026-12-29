@@ -325,6 +325,7 @@
             </span>
           </div>
         </div>
+        <div id="garageStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
         <button id="openCustomModalFromGarage" type="button" class="btn-outline inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium shadow-sm">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Add a custom item</span>
@@ -1562,13 +1563,28 @@
         const unit = isChase ? (item.chaseMarketUsd || item.marketUsd || 0) : (item.marketUsd || 0);
         return sum + unit * getQty(record);
       }, 0);
+      const pinMarketTotal = Object.entries(state.ownedPins).reduce((sum, [key, record]) => {
+        const item = PINS_CATALOG.find(pin => pin.id === key);
+        return item ? sum + (item.marketUsd || 0) * getQty(record) : sum;
+      }, 0);
+      const garageMarketTotal = marketTotal + pinMarketTotal;
       const marketWrap = document.getElementById("garageMarketWrap");
-      if (marketTotal > 0) {
-        document.getElementById("garageMarketText").textContent = `~US$${marketTotal.toLocaleString()}`;
+      if (garageMarketTotal > 0) {
+        document.getElementById("garageMarketText").textContent = `~US$${garageMarketTotal.toLocaleString()}`;
         marketWrap.classList.remove("hidden");
       } else {
         marketWrap.classList.add("hidden");
       }
+      const distinctCars = new Set(Object.keys(state.ownedCars).map(k => k.replace(/-CHASE$/, ""))).size;
+      const totalCars = Object.values(state.ownedCars).reduce((n, r) => n + getQty(r), 0);
+      const distinctPins = Object.keys(state.ownedPins).length;
+      const totalPins = Object.values(state.ownedPins).reduce((n, r) => n + getQty(r), 0);
+      const gstat = (label, value, sub) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div>${sub ? `<div class="text-[11px] theme-text-muted mt-0.5">${sub}</div>` : ""}</div>`;
+      document.getElementById("garageStats").innerHTML =
+        gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, valueSummary ? `Paid ${valueSummary}` : "Market estimate") +
+        gstat("Cars collected", `${distinctCars} / ${CARS_CATALOG.length}`, `${totalCars} total incl. duplicates`) +
+        gstat("Pins collected", `${distinctPins} / ${PINS_CATALOG.length}`, `${totalPins} total incl. duplicates`) +
+        gstat("Car / Pin value", `~US$${marketTotal.toLocaleString()} / ~US$${pinMarketTotal.toLocaleString()}`, "Cars / pins market value");
 
       const giftCount = items.filter(it => it.isGift).reduce((n, it) => n + getQty(it), 0);
       const giftWrap = document.getElementById("garageGiftWrap");
