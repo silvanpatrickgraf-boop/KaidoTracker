@@ -1661,8 +1661,7 @@
           gstat("Pins collected", `${distinctPins} / ${catalogPins}`, `${totalPins} total · ~US$${filteredPinValue.toLocaleString()}`);
       }
       const statsEl = document.getElementById("garageStats");
-      statsEl.className = "grid grid-cols-3 gap-3";
-      statsEl.innerHTML = tiles;
+      if (statsEl) { statsEl.className = "grid grid-cols-3 gap-3"; statsEl.innerHTML = tiles; }
       const edSel = document.getElementById("garageEditionFilter");
       if (edSel) {
         const opts = gType === "pins" ? ["all","MOE","Offse7","Gatcha"] : gType === "cars" ? ["all","Regular","BLKLTD","LTDEDN","Event Exclusive","Dinner Car","Other Exclusive","Accessory"] : ["all","Regular","BLKLTD","LTDEDN","Event Exclusive","Dinner Car","Other Exclusive","Accessory","MOE","Offse7","Gatcha"];
