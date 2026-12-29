@@ -330,6 +330,8 @@
             <button type="button" data-garage-type="all" class="garage-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
             <button type="button" data-garage-type="cars" class="garage-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Cars</button>
             <button type="button" data-garage-type="pins" class="garage-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Pins</button>
+            <button type="button" data-garage-type="custom" class="garage-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Custom</button>
+            <button type="button" data-garage-type="wishlist" class="garage-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Wishlist</button>
           </div>
           <select id="garageEditionFilter" class="theme-input border px-3 py-2.5 text-sm sm:w-48" aria-label="Filter garage by edition">
             <option value="all">All Editions</option><option>Regular</option><option>BLKLTD</option><option>LTDEDN</option>
@@ -393,13 +395,6 @@
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input id="garageSearchInput" type="text" placeholder="Search your garage..." class="theme-input w-full border pl-10 pr-4 py-2 text-sm" />
-          </div>
-          <div class="inline-flex theme-subtle p-1 rounded-md border self-start sm:self-auto" role="group" aria-label="Filter garage items">
-            <button type="button" data-garage-filter="all" class="garage-filter-btn px-3 py-1 rounded text-xs font-medium seg-active">All</button>
-            <button type="button" data-garage-filter="car" class="garage-filter-btn px-3 py-1 rounded text-xs font-medium seg-inactive">Cars</button>
-            <button type="button" data-garage-filter="pin" class="garage-filter-btn px-3 py-1 rounded text-xs font-medium seg-inactive">Pins</button>
-            <button type="button" data-garage-filter="custom" class="garage-filter-btn px-3 py-1 rounded text-xs font-medium seg-inactive">Custom</button>
-            <button type="button" data-garage-filter="wishlist" class="garage-filter-btn px-3 py-1 rounded text-xs font-medium seg-inactive">Wishlist</button>
           </div>
         </div>
         <div id="garageList" class="theme-surface border divide-y theme-divide overflow-hidden shadow-sm"></div>
@@ -1647,7 +1642,7 @@
       popEl.classList.remove("hidden");
 
       const wishItems = [];
-      if (state.garageFilter === "wishlist") {
+      if (state.garageType === "wishlist") {
         CARS_CATALOG.forEach(c => {
           if (state.wishlistCars[c.id]) {
             wishItems.push({
@@ -1686,12 +1681,18 @@
         });
       }
 
-      const sourceItems = state.garageFilter === "wishlist" ? wishItems : items;
+      const sourceItems = state.garageType === "wishlist" ? wishItems : items;
       const q = state.garageSearch.trim().toLowerCase();
       const filtered = sourceItems.filter(it => {
-        if (state.garageFilter === "car" && it.category !== "car") return false;
-        if (state.garageFilter === "pin" && it.category !== "pin") return false;
-        if (state.garageFilter === "custom" && !it.isCustom) return false;
+        if (state.garageType === "cars" && it.category !== "car") return false;
+        if (state.garageType === "pins" && it.category !== "pin") return false;
+        if (state.garageType === "custom" && !it.isCustom) return false;
+        if ((state.garageEdition || "all") !== "all" && !it.isCustom) {
+          const baseId = it.id.replace(/-CHASE$/, "");
+          const cat = it.category === "car" ? CARS_CATALOG.find(c => c.id === baseId) : PINS_CATALOG.find(pin => pin.id === baseId);
+          const eds = cat ? (cat.editions || [cat.edition || cat.category]) : [];
+          if (!eds.includes(state.garageEdition)) return false;
+        }
         if (q && !it.name.toLowerCase().includes(q) && !it.meta.toLowerCase().includes(q)) return false;
         return true;
       });
