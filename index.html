@@ -245,7 +245,11 @@
         <!-- Navigation Tabs + Desktop Theme Toggle -->
         <div class="flex items-center justify-between gap-4">
           <nav class="flex items-center gap-3.5 sm:gap-4 -mb-px overflow-x-auto" aria-label="Main navigation">
-            <button type="button" data-tab="garage" class="nav-tab flex items-center gap-1.5 py-3 sm:py-5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors tab-active">
+            <button type="button" data-tab="home" class="nav-tab flex items-center gap-1.5 py-3 sm:py-5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors tab-active">
+              <i data-lucide="home" class="w-4 h-4"></i>
+              <span>Home</span>
+            </button>
+            <button type="button" data-tab="garage" class="nav-tab flex items-center gap-1.5 py-3 sm:py-5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors tab-inactive">
               <i data-lucide="warehouse" class="w-4 h-4"></i>
               <span>My Garage</span>
             </button>
@@ -288,7 +292,29 @@
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-8">
 
     <!-- TAB 1: MY GARAGE -->
-    <section id="view-garage" class="space-y-6">
+    <section id="view-home" class="space-y-6">
+      <div class="relative overflow-hidden border theme-border">
+        <img id="homeHero" alt="Neon JDM garage" class="w-full h-56 sm:h-72 object-cover object-center" style="transition: opacity 900ms ease;" />
+        <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(5,5,10,.88), rgba(5,5,10,.15) 55%, transparent);"></div>
+        <div class="absolute bottom-0 left-0 right-0 p-5 sm:p-7">
+          <div class="text-[11px] font-bold tracking-[.24em]" style="color:#7df9ff;">KAIDO TRACKER</div>
+          <h1 class="font-display text-3xl sm:text-4xl font-bold text-white mt-1">Night Garage</h1>
+          <p id="homeSub" class="text-sm mt-1" style="color:#cfd2e8;"></p>
+          <div class="mt-3 text-white"><span class="text-[11px] font-bold tracking-[.18em]" style="color:#ff8ab5;">GARAGE VALUE</span><div id="homeValue" class="text-3xl font-extrabold">~US$0</div></div>
+        </div>
+      </div>
+      <div id="homeStats" class="grid grid-cols-3 gap-3"></div>
+      <div class="flex flex-wrap gap-3">
+        <button type="button" data-home-go="garage" class="btn-primary px-5 py-2.5 text-sm font-semibold">Open My Garage</button>
+        <button type="button" data-home-go="prices" class="btn-outline px-5 py-2.5 text-sm font-semibold">Price Guide</button>
+        <button type="button" data-home-go="drops" class="btn-outline px-5 py-2.5 text-sm font-semibold">Drops &amp; Deals</button>
+      </div>
+      <div>
+        <h2 class="font-display text-xl font-bold mb-3">Top of your garage</h2>
+        <div id="homeTop" class="theme-surface border divide-y theme-divide overflow-hidden"></div>
+      </div>
+    </section>
+    <section id="view-garage" class="hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-5 border-b theme-border">
         <div>
           <h1 class="font-display text-3xl sm:text-4xl font-bold">My Garage</h1>
@@ -1124,7 +1150,7 @@
 
     const state = {
       theme: "dark",
-      activeTab: "garage",
+      activeTab: "home",
       carsFilter: "all",
       carsCasting: "all",
       carsEdition: "all",
@@ -1333,6 +1359,7 @@
         btn.classList.toggle("tab-active", isTarget);
         btn.classList.toggle("tab-inactive", !isTarget);
       });
+      document.getElementById("view-home").classList.toggle("hidden", tab !== "home");
       document.getElementById("view-garage").classList.toggle("hidden", tab !== "garage");
       document.getElementById("view-cars").classList.toggle("hidden", tab !== "cars");
       document.getElementById("view-pins").classList.toggle("hidden", tab !== "pins");
@@ -1474,6 +1501,23 @@
       `).join("");
     }
 
+    function renderHome() {
+      const carEntries = Object.entries(state.ownedCars);
+      const distinctCars = new Set(carEntries.map(([k]) => k.replace(/-CHASE$/, ""))).size;
+      const totalCars = carEntries.reduce((n,[,r]) => n + getQty(r), 0);
+      const distinctPins = Object.keys(state.ownedPins).length;
+      const carValue = carEntries.reduce((sum,[k,r]) => { const c = CARS_CATALOG.find(x => x.id === k.replace(/-CHASE$/,"")); return c ? sum + (k.endsWith("-CHASE") ? (c.chaseMarketUsd||c.marketUsd||0) : (c.marketUsd||0)) * getQty(r) : sum; }, 0);
+      const pinValue = Object.entries(state.ownedPins).reduce((sum,[k,r]) => { const pin = PINS_CATALOG.find(x => x.id === k); return pin ? sum + (pin.marketUsd||0) * getQty(r) : sum; }, 0);
+      document.getElementById("homeSub").textContent = `${totalCars} cars · ${distinctPins} pins · ${distinctCars} of ${CARS_CATALOG.length} releases collected`;
+      document.getElementById("homeValue").textContent = `~US$${(carValue + pinValue).toLocaleString()}`;
+      const tile = (label, value, sub) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div><div class="text-[11px] theme-text-muted mt-0.5">${sub}</div></div>`;
+      document.getElementById("homeStats").innerHTML =
+        tile("Cars collected", `${distinctCars} / ${CARS_CATALOG.length}`, `${totalCars} total incl. duplicates`) +
+        tile("Pins collected", `${distinctPins} / ${PINS_CATALOG.length}`, "MOE · Offse7 · Gatcha") +
+        tile("Wishlist", Object.keys(state.wishlistCars||{}).length + Object.keys(state.wishlistPins||{}).length, "Still hunting");
+      const top = carEntries.map(([k,r]) => { const c = CARS_CATALOG.find(x => x.id === k.replace(/-CHASE$/,"")); if (!c) return null; const unit = k.endsWith("-CHASE") ? (c.chaseMarketUsd||c.marketUsd||0) : (c.marketUsd||0); return { name: c.name + (k.endsWith("-CHASE") ? " (Chase)" : ""), code: c.code, value: unit * getQty(r) }; }).filter(Boolean).sort((a,b) => b.value - a.value).slice(0,5);
+      document.getElementById("homeTop").innerHTML = top.length ? top.map(t => `<div class="flex items-center justify-between px-4 py-3"><div><div class="text-sm font-semibold">${t.name}</div><div class="text-xs theme-text-muted">${t.code}</div></div><div class="text-sm font-bold">~US$${t.value.toLocaleString()}</div></div>`).join("") : `<div class="px-4 py-6 text-sm theme-text-muted">Your garage is empty — add your first car to see it here.</div>`;
+    }
     function renderGarage() {
       const chaseCount = sumQty(state.ownedCars, k => k.endsWith("-CHASE"));
       const carCount = sumQty(state.ownedCars) + state.customBuilds.filter(b => b.type === "Car").length;
@@ -1583,6 +1627,7 @@
         marketWrap.classList.add("hidden");
       }
       const gType = state.garageType || "all", gEd = state.garageEdition || "all";
+      document.querySelectorAll("[data-home-go]").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.homeGo)));
       document.querySelectorAll(".garage-type-btn").forEach(btn => {
         const active = btn.dataset.garageType === gType;
         btn.classList.toggle("seg-active", active); btn.classList.toggle("seg-inactive", !active);
@@ -2355,7 +2400,7 @@
     }
 
     function renderAll() {
-      renderGarage();
+      renderHome(); renderGarage();
       renderCars();
       renderPins();
       renderDrops();
@@ -3200,6 +3245,8 @@
     const HERO_ALTS = ["Purple R34 rear in neon rain", "Grey widebody coupe, teal and pink neon", "LEGEND Tokyo garage at night", "Purple widebody coupe in neon street", "Grey coupe under purple neon sign", "LEGEND garage street at night", "Sakura neon Tokyo garage"];
 
     (function startHeroSlideshow() {
+      const homeHero = document.getElementById("homeHero");
+      if (homeHero && HERO_IMAGES.length) homeHero.src = HERO_IMAGES[0];
       const img = document.getElementById("heroSlideshow");
       if (!img || HERO_IMAGES.length < 2) return;
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
