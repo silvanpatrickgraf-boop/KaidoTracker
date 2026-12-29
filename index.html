@@ -1604,33 +1604,26 @@
       const filteredGarageValue = filteredCarValue + filteredPinValue;
       const gstat = (label, value, sub) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div>${sub ? `<div class="text-[11px] theme-text-muted mt-0.5">${sub}</div>` : ""}</div>`;
       const edLabel = gEd === "all" ? "" : ` · ${gEd}`;
-      let tiles = "";
+      const garageTile = gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, valueSummary ? `Market estimate · paid ${valueSummary}` : "Market estimate, cars + pins");
+      let tiles = garageTile;
       if (gType === "custom") {
         const customs = state.customBuilds;
-        const customCars = customs.filter(b => b.type === "Car").length;
-        const customPins = customs.filter(b => b.type === "Pin").length;
-        tiles = gstat("Custom value", computeGarageValueTotals(customs.map(b => ({ price: b.price, currency: b.currency || state.defaultCurrency, qty: 1, isGift: Boolean(b.isGift) }))) || "—", "What you paid") +
-          gstat("Custom items", customs.length, `${customCars} cars · ${customPins} pins`) +
-          gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, "All cars + pins, market estimate");
+        tiles += gstat("Custom value", computeGarageValueTotals(customs.map(b => ({ price: b.price, currency: b.currency || state.defaultCurrency, qty: 1 }))) || "—", "What you paid") +
+          gstat("Custom items", customs.length, `${customs.filter(b => b.type === "Car").length} cars · ${customs.filter(b => b.type === "Pin").length} pins`);
       } else if (gType === "wishlist") {
-        const wishCars = Object.keys(state.wishlistCars || {});
-        const wishPins = Object.keys(state.wishlistPins || {});
-        const wishCarValue = wishCars.reduce((sum, id) => { const c = CARS_CATALOG.find(x => x.id === id); return sum + (c ? (c.marketUsd || 0) : 0); }, 0);
-        const wishPinValue = wishPins.reduce((sum, id) => { const pin = PINS_CATALOG.find(x => x.id === id); return sum + (pin ? (pin.marketUsd || 0) : 0); }, 0);
-        tiles = gstat("Wishlist value", `~US$${(wishCarValue + wishPinValue).toLocaleString()}`, "Market estimate, not in garage total") +
-          gstat("Wishlist items", wishCars.length + wishPins.length, `${wishCars.length} cars · ${wishPins.length} pins`) +
-          gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, "Owned cars + pins only");
+        const wishCars = Object.keys(state.wishlistCars || {}), wishPins = Object.keys(state.wishlistPins || {});
+        const wishValue = wishCars.reduce((sum, id) => { const c = CARS_CATALOG.find(x => x.id === id); return sum + (c ? c.marketUsd || 0 : 0); }, 0) +
+          wishPins.reduce((sum, id) => { const pin = PINS_CATALOG.find(x => x.id === id); return sum + (pin ? pin.marketUsd || 0 : 0); }, 0);
+        tiles += gstat("Wishlist value", `~US$${wishValue.toLocaleString()}`, "Market estimate, not in garage value") +
+          gstat("Wishlist items", wishCars.length + wishPins.length, `${wishCars.length} cars · ${wishPins.length} pins`);
       } else if (gType === "cars") {
-        tiles = gstat(`Car value${edLabel}`, `~US$${filteredCarValue.toLocaleString()}`, "Market estimate") +
-          gstat("Cars collected", `${distinctCars} / ${catalogCars}`, `${totalCars} total incl. duplicates`) +
-          gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, "All cars + pins");
+        tiles += gstat(`Car value${edLabel}`, `~US$${filteredCarValue.toLocaleString()}`, "Market estimate") +
+          gstat("Cars collected", `${distinctCars} / ${catalogCars}`, `${totalCars} total incl. duplicates`);
       } else if (gType === "pins") {
-        tiles = gstat(`Pin value${edLabel}`, `~US$${filteredPinValue.toLocaleString()}`, "Market estimate") +
-          gstat("Pins collected", `${distinctPins} / ${catalogPins}`, `${totalPins} total incl. duplicates`) +
-          gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, "All cars + pins");
+        tiles += gstat(`Pin value${edLabel}`, `~US$${filteredPinValue.toLocaleString()}`, "Market estimate") +
+          gstat("Pins collected", `${distinctPins} / ${catalogPins}`, `${totalPins} total incl. duplicates`);
       } else {
-        tiles = gstat(`Garage value${edLabel}`, `~US$${filteredGarageValue.toLocaleString()}`, valueSummary && gEd === "all" ? `Paid ${valueSummary}` : "Market estimate") +
-          gstat("Cars collected", `${distinctCars} / ${catalogCars}`, `${totalCars} total · ~US$${filteredCarValue.toLocaleString()}`) +
+        tiles += gstat("Cars collected", `${distinctCars} / ${catalogCars}`, `${totalCars} total · ~US$${filteredCarValue.toLocaleString()}`) +
           gstat("Pins collected", `${distinctPins} / ${catalogPins}`, `${totalPins} total · ~US$${filteredPinValue.toLocaleString()}`);
       }
       const statsEl = document.getElementById("garageStats");
