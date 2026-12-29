@@ -1616,14 +1616,6 @@
       const edSel = document.getElementById("garageEditionFilter");
       if (edSel) { edSel.disabled = gType === "custom" || gType === "wishlist"; edSel.style.opacity = edSel.disabled ? "0.4" : ""; }
 
-      const giftCount = items.filter(it => it.isGift).reduce((n, it) => n + getQty(it), 0);
-      const giftWrap = document.getElementById("garageGiftWrap");
-      if (giftCount > 0) {
-        document.getElementById("garageGiftText").textContent = `${giftCount} gifted`;
-        giftWrap.classList.remove("hidden");
-      } else {
-        giftWrap.classList.add("hidden");
-      }
 
       const wishCarCount = Object.keys(state.wishlistCars).length;
       const wishPinCount = Object.keys(state.wishlistPins).length;
