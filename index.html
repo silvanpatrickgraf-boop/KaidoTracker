@@ -1620,13 +1620,6 @@
       const wishCarCount = Object.keys(state.wishlistCars).length;
       const wishPinCount = Object.keys(state.wishlistPins).length;
       const totalWish = wishCarCount + wishPinCount;
-      const wishWrap = document.getElementById("garageWishWrap");
-      if (totalWish > 0) {
-        document.getElementById("garageWishText").textContent = `${totalWish} wishlisted`;
-        wishWrap.classList.remove("hidden");
-      } else {
-        wishWrap.classList.add("hidden");
-      }
 
       const emptyEl = document.getElementById("garageEmptyState");
       const popEl = document.getElementById("garagePopulated");
