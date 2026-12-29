@@ -307,19 +307,19 @@
                 <option value="EUR">EUR</option>
               </select>
             </label>
-            <span id="garageValueWrap" class="hidden inline-flex items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border">
+            <span id="garageValueWrap" class="hidden items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border">
               <span>Total Paid:</span>
               <span id="garageValueText">HKD 0</span>
             </span>
-            <span id="garageMarketWrap" class="hidden inline-flex items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border" title="Estimated from last sold prices collected and reviewed by active diecast collectors, Dec 2026">
+            <span id="garageMarketWrap" class="hidden items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border" title="Estimated from last sold prices collected and reviewed by active diecast collectors, Dec 2026">
               <span>Market value:</span>
               <span id="garageMarketText">~US$0</span>
             </span>
-            <span id="garageGiftWrap" class="hidden inline-flex items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border">
+            <span id="garageGiftWrap" class="hidden items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border">
               <i data-lucide="gift" class="w-3 h-3" style="color: var(--accent)"></i>
               <span id="garageGiftText">0 gifted</span>
             </span>
-            <span id="garageWishWrap" class="hidden inline-flex items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border">
+            <span id="garageWishWrap" class="hidden items-center gap-1 text-xs font-medium theme-subtle px-2.5 py-0.5 rounded border">
               <i data-lucide="heart" class="w-3 h-3" style="color: var(--accent)"></i>
               <span id="garageWishText">0 wishlisted</span>
             </span>
@@ -1603,11 +1603,41 @@
       const filteredPinValue = ownedPinEntries.reduce((sum, [k, r]) => { const pin = PINS_CATALOG.find(x => x.id === k); return sum + (pin.marketUsd || 0) * getQty(r); }, 0);
       const filteredGarageValue = filteredCarValue + filteredPinValue;
       const gstat = (label, value, sub) => `<div class="theme-surface border p-3"><div class="text-[11px] font-semibold theme-text-muted uppercase tracking-wide">${label}</div><div class="text-base font-bold mt-0.5">${value}</div>${sub ? `<div class="text-[11px] theme-text-muted mt-0.5">${sub}</div>` : ""}</div>`;
-      document.getElementById("garageStats").innerHTML =
-        gstat("Garage value", `~US$${filteredGarageValue.toLocaleString()}`, gType === "all" && gEd === "all" && valueSummary ? `Paid ${valueSummary}` : "Filtered market estimate") +
-        gstat("Cars collected", `${distinctCars} / ${catalogCars}`, `${totalCars} total incl. duplicates`) +
-        gstat("Pins collected", `${distinctPins} / ${catalogPins}`, `${totalPins} total incl. duplicates`) +
-        gstat("Car / Pin value", `~US$${filteredCarValue.toLocaleString()} / ~US$${filteredPinValue.toLocaleString()}`, "Cars / pins market value");
+      const edLabel = gEd === "all" ? "" : ` · ${gEd}`;
+      let tiles = "";
+      if (gType === "custom") {
+        const customs = state.customBuilds;
+        const customCars = customs.filter(b => b.type === "Car").length;
+        const customPins = customs.filter(b => b.type === "Pin").length;
+        tiles = gstat("Custom value", computeGarageValueTotals(customs.map(b => ({ price: b.price, currency: b.currency || state.defaultCurrency, qty: 1, isGift: Boolean(b.isGift) }))) || "—", "What you paid") +
+          gstat("Custom items", customs.length, `${customCars} cars · ${customPins} pins`) +
+          gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, "All cars + pins, market estimate");
+      } else if (gType === "wishlist") {
+        const wishCars = Object.keys(state.wishlistCars || {});
+        const wishPins = Object.keys(state.wishlistPins || {});
+        const wishCarValue = wishCars.reduce((sum, id) => { const c = CARS_CATALOG.find(x => x.id === id); return sum + (c ? (c.marketUsd || 0) : 0); }, 0);
+        const wishPinValue = wishPins.reduce((sum, id) => { const pin = PINS_CATALOG.find(x => x.id === id); return sum + (pin ? (pin.marketUsd || 0) : 0); }, 0);
+        tiles = gstat("Wishlist value", `~US$${(wishCarValue + wishPinValue).toLocaleString()}`, "Market estimate, not in garage total") +
+          gstat("Wishlist items", wishCars.length + wishPins.length, `${wishCars.length} cars · ${wishPins.length} pins`) +
+          gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, "Owned cars + pins only");
+      } else if (gType === "cars") {
+        tiles = gstat(`Car value${edLabel}`, `~US$${filteredCarValue.toLocaleString()}`, "Market estimate") +
+          gstat("Cars collected", `${distinctCars} / ${catalogCars}`, `${totalCars} total incl. duplicates`) +
+          gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, "All cars + pins");
+      } else if (gType === "pins") {
+        tiles = gstat(`Pin value${edLabel}`, `~US$${filteredPinValue.toLocaleString()}`, "Market estimate") +
+          gstat("Pins collected", `${distinctPins} / ${catalogPins}`, `${totalPins} total incl. duplicates`) +
+          gstat("Garage value", `~US$${garageMarketTotal.toLocaleString()}`, "All cars + pins");
+      } else {
+        tiles = gstat(`Garage value${edLabel}`, `~US$${filteredGarageValue.toLocaleString()}`, valueSummary && gEd === "all" ? `Paid ${valueSummary}` : "Market estimate") +
+          gstat("Cars collected", `${distinctCars} / ${catalogCars}`, `${totalCars} total · ~US$${filteredCarValue.toLocaleString()}`) +
+          gstat("Pins collected", `${distinctPins} / ${catalogPins}`, `${totalPins} total · ~US$${filteredPinValue.toLocaleString()}`);
+      }
+      const statsEl = document.getElementById("garageStats");
+      statsEl.className = "grid grid-cols-3 gap-3";
+      statsEl.innerHTML = tiles;
+      const edSel = document.getElementById("garageEditionFilter");
+      if (edSel) { edSel.disabled = gType === "custom" || gType === "wishlist"; edSel.style.opacity = edSel.disabled ? "0.4" : ""; }
 
       const giftCount = items.filter(it => it.isGift).reduce((n, it) => n + getQty(it), 0);
       const giftWrap = document.getElementById("garageGiftWrap");
