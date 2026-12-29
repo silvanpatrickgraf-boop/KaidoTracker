@@ -991,14 +991,21 @@
       <h2 class="text-lg font-bold" id="authTitle">Welcome, collector</h2>
       <p class="text-sm theme-text-muted mt-1" id="authSubtitle">Log in to sync your garage across devices. Browsing stays free without an account.</p>
       <div id="authForm">
+        <div class="inline-flex theme-subtle p-1 rounded-md border flex-wrap mt-4" role="group" aria-label="Login or sign up">
+          <button type="button" id="authTabLogin" class="px-3.5 py-1.5 rounded text-xs font-medium seg-active">Log in</button>
+          <button type="button" id="authTabSignup" class="px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Sign up</button>
+        </div>
         <label class="block text-xs font-semibold mt-4 mb-1" for="authEmail">Email</label>
         <input id="authEmail" type="email" autocomplete="email" class="theme-input border w-full px-3 py-2.5 text-sm" placeholder="you@example.com" />
         <label class="block text-xs font-semibold mt-3 mb-1" for="authPassword">Password</label>
         <input id="authPassword" type="password" autocomplete="current-password" class="theme-input border w-full px-3 py-2.5 text-sm" placeholder="••••••••" />
-        <div class="flex gap-2 mt-4">
-          <button type="button" id="authLoginBtn" class="px-4 py-2.5 rounded text-sm font-semibold seg-active flex-1">Log in</button>
-          <button type="button" id="authRegisterBtn" class="px-4 py-2.5 rounded text-sm font-semibold border flex-1">Create account</button>
+        <div id="authSignupExtra" style="display:none">
+          <label class="block text-xs font-semibold mt-3 mb-1" for="authPassword2">Confirm password</label>
+          <input id="authPassword2" type="password" autocomplete="new-password" class="theme-input border w-full px-3 py-2.5 text-sm" placeholder="Repeat your password" />
+          <p class="text-[11px] theme-text-muted mt-2">Password needs: at least 8 characters, one letter and one number.</p>
         </div>
+        <button type="button" id="authSubmitBtn" class="mt-4 px-4 py-2.5 rounded text-sm font-semibold seg-active w-full">Log in</button>
+        <button type="button" id="authForgotBtn" class="mt-2 text-xs theme-text-muted underline underline-offset-2">Forgot your password?</button>
       </div>
       <div id="authLoggedIn" class="hidden">
         <p class="text-sm mt-3">Signed in as <span id="authUserEmail" class="font-semibold"></span></p>
@@ -2545,21 +2552,47 @@
       document.getElementById("accountBtn")?.addEventListener("click", () => { sbRenderAuth(); const m=document.getElementById("authModal"); m.style.display="flex"; });
       document.getElementById("authCloseBtn")?.addEventListener("click", () => document.getElementById("authModal").style.display="none");
       document.getElementById("authModal")?.addEventListener("click", e => { if (e.target.id === "authModal") e.target.style.display="none"; });
-      const authCreds = () => ({ email: document.getElementById("authEmail").value.trim(), password: document.getElementById("authPassword").value });
-      document.getElementById("authLoginBtn")?.addEventListener("click", async () => {
-        const st = document.getElementById("authStatus"); st.textContent = "Logging in…";
-        const { error } = await sb().auth.signInWithPassword(authCreds());
-        st.textContent = error ? error.message : "Welcome back! Garage syncing…";
-        if (!error) setTimeout(() => document.getElementById("authModal").style.display="none", 900);
+      let authMode = "login";
+      const setAuthMode = mode => {
+        authMode = mode;
+        document.getElementById("authTabLogin").className = `px-3.5 py-1.5 rounded text-xs font-medium ${mode === "login" ? "seg-active" : "seg-inactive"}`;
+        document.getElementById("authTabSignup").className = `px-3.5 py-1.5 rounded text-xs font-medium ${mode === "signup" ? "seg-active" : "seg-inactive"}`;
+        document.getElementById("authSignupExtra").style.display = mode === "signup" ? "block" : "none";
+        document.getElementById("authForgotBtn").style.display = mode === "login" ? "inline" : "none";
+        document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Log in" : "Create account";
+        document.getElementById("authPassword").autocomplete = mode === "login" ? "current-password" : "new-password";
+        document.getElementById("authStatus").textContent = "";
+      };
+      document.getElementById("authTabLogin")?.addEventListener("click", () => setAuthMode("login"));
+      document.getElementById("authTabSignup")?.addEventListener("click", () => setAuthMode("signup"));
+      document.getElementById("authSubmitBtn")?.addEventListener("click", async () => {
+        const st = document.getElementById("authStatus");
+        const email = document.getElementById("authEmail").value.trim();
+        const password = document.getElementById("authPassword").value;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { st.textContent = "Please enter a valid email address."; return; }
+        if (authMode === "signup") {
+          if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) { st.textContent = "Password needs at least 8 characters, one letter and one number."; return; }
+          if (password !== document.getElementById("authPassword2").value) { st.textContent = "Passwords do not match."; return; }
+          st.textContent = "Creating account…";
+          const { data, error } = await sb().auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
+          if (error) st.textContent = error.message;
+          else if (data.session) { st.textContent = "Account created — garage syncing…"; setTimeout(() => document.getElementById("authModal").style.display = "none", 900); }
+          else st.textContent = "Almost there — check your email and tap the confirmation link, then log in here.";
+        } else {
+          if (!password) { st.textContent = "Please enter your password."; return; }
+          st.textContent = "Logging in…";
+          const { error } = await sb().auth.signInWithPassword({ email, password });
+          st.textContent = error ? (error.message === "Email not confirmed" ? "Please confirm your email first — check your inbox for the link." : error.message) : "Welcome back! Garage syncing…";
+          if (!error) setTimeout(() => document.getElementById("authModal").style.display = "none", 900);
+        }
       });
-      document.getElementById("authRegisterBtn")?.addEventListener("click", async () => {
-        const st = document.getElementById("authStatus"); st.textContent = "Creating account…";
-        const { data, error } = await sb().auth.signUp(authCreds());
-        if (error) st.textContent = error.message;
-        else if (data.session) { st.textContent = "Account created — garage syncing…"; setTimeout(() => document.getElementById("authModal").style.display="none", 900); }
-        else st.textContent = "Almost there — check your email to confirm your account, then log in.";
+      document.getElementById("authForgotBtn")?.addEventListener("click", async () => {
+        const st = document.getElementById("authStatus");
+        const email = document.getElementById("authEmail").value.trim();
+        if (!email) { st.textContent = "Enter your email above first, then tap Forgot your password."; return; }
+        const { error } = await sb().auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+        st.textContent = error ? error.message : "Password reset email sent — check your inbox.";
       });
-      document.getElementById("authLogoutBtn")?.addEventListener("click", async () => { await sb().auth.signOut(); document.getElementById("authModal").style.display="none"; });
       sbInitAuth();
       document.getElementById("suggestModal")?.addEventListener("click", e => { if (e.target.id === "suggestModal") closeSuggest(); });
       document.getElementById("suggestSend")?.addEventListener("click", async () => {
