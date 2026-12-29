@@ -253,11 +253,7 @@
         <!-- Navigation Tabs + Desktop Theme Toggle -->
         <div class="flex items-center justify-between gap-4">
           <nav class="flex items-center gap-3.5 sm:gap-4 -mb-px overflow-x-auto" aria-label="Main navigation">
-            <button type="button" data-tab="home" class="nav-tab flex items-center gap-1.5 py-3 sm:py-5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors tab-active">
-              <i data-lucide="home" class="w-4 h-4"></i>
-              <span>Home</span>
-            </button>
-            <button type="button" data-tab="garage" class="nav-tab flex items-center gap-1.5 py-3 sm:py-5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors tab-inactive">
+            <button type="button" data-tab="garage" class="nav-tab flex items-center gap-1.5 py-3 sm:py-5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors tab-active">
               <i data-lucide="warehouse" class="w-4 h-4"></i>
               <span>My Garage</span>
             </button>
@@ -300,7 +296,7 @@
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-8">
 
     <!-- TAB 1: MY GARAGE -->
-    <section id="view-home" class="space-y-6">
+    <section id="view-garage" class="space-y-6">
       <div class="relative overflow-hidden border theme-border">
         <img id="homeHero" alt="Neon JDM garage" class="w-full h-56 sm:h-72 object-cover object-center" style="transition: opacity 900ms ease;" />
         <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(5,5,10,.88), rgba(5,5,10,.15) 55%, transparent);"></div>
@@ -312,17 +308,6 @@
         </div>
       </div>
       <div id="homeStats" class="grid grid-cols-3 gap-3"></div>
-      <div class="flex flex-wrap gap-3">
-        <button type="button" data-home-go="garage" class="btn-primary px-5 py-2.5 text-sm font-semibold">Open My Garage</button>
-        <button type="button" data-home-go="prices" class="btn-outline px-5 py-2.5 text-sm font-semibold">Price Guide</button>
-        <button type="button" data-home-go="drops" class="btn-outline px-5 py-2.5 text-sm font-semibold">Drops &amp; Deals</button>
-      </div>
-      <div>
-        <h2 class="font-display text-xl font-bold mb-3">Top of your garage</h2>
-        <div id="homeTop" class="theme-surface border divide-y theme-divide overflow-hidden"></div>
-      </div>
-    </section>
-    <section id="view-garage" class="hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-5 border-b theme-border">
         <div>
           <h1 class="font-display text-3xl sm:text-4xl font-bold">My Garage</h1>
@@ -1158,7 +1143,7 @@
 
     const state = {
       theme: "dark",
-      activeTab: "home",
+      activeTab: "garage",
       carsFilter: "all",
       carsCasting: "all",
       carsEdition: "all",
@@ -1368,7 +1353,6 @@
         btn.classList.toggle("tab-inactive", !isTarget);
       });
       document.querySelectorAll("[data-bottom]").forEach(btn => btn.classList.toggle("on", btn.dataset.bottom === tab));
-      document.getElementById("view-home").classList.toggle("hidden", tab !== "home");
       document.getElementById("view-garage").classList.toggle("hidden", tab !== "garage");
       document.getElementById("view-cars").classList.toggle("hidden", tab !== "cars");
       document.getElementById("view-pins").classList.toggle("hidden", tab !== "pins");
