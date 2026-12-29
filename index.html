@@ -309,26 +309,30 @@
             </label>
           </div>
         </div>
-        <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
-          <div class="inline-flex theme-subtle p-1 rounded-md border flex-wrap" role="group" aria-label="Garage type">
+      </div>
+      <div class="inline-flex theme-subtle p-1 rounded-md border flex-wrap" role="group" aria-label="Garage type">
             <button type="button" data-garage-type="all" class="garage-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
             <button type="button" data-garage-type="cars" class="garage-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Cars</button>
             <button type="button" data-garage-type="pins" class="garage-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Pins</button>
             <button type="button" data-garage-type="custom" class="garage-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Custom</button>
             <button type="button" data-garage-type="wishlist" class="garage-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Wishlist</button>
-          </div>
-          <select id="garageEditionFilter" class="theme-input border px-3 py-2.5 text-sm sm:w-48" aria-label="Filter garage by edition">
+      </div>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="garageSearchInputTop" type="text" placeholder="Search your garage" class="theme-input w-full border pl-10 pr-4 py-2.5 text-sm" />
+        </div>
+        <select id="garageEditionFilter" class="theme-input border px-3 py-2.5 text-sm sm:w-48" aria-label="Filter garage by edition">
             <option value="all">All Editions</option><option>Regular</option><option>BLKLTD</option><option>LTDEDN</option>
             <option>Event Exclusive</option><option>Dinner Car</option><option>Other Exclusive</option><option>Accessory</option>
             <option>MOE</option><option>Offse7</option><option>Gatcha</option>
-          </select>
-        </div>
-        <div id="garageStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-        <button id="openCustomModalFromGarage" type="button" class="btn-outline inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium shadow-sm">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Add a custom item</span>
-        </button>
+        </select>
       </div>
+      <div id="garageStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      <button id="openCustomModalFromGarage" type="button" class="btn-outline inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium shadow-sm w-full sm:w-auto">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Add a custom item</span>
+      </button>
 
       <!-- Collector Rank & Awards -->
       <div id="collectorRankCard" class="theme-surface border p-4 sm:p-5 shadow-sm space-y-3">
@@ -393,13 +397,31 @@
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-5 border-b theme-border">
         <div>
           <h1 class="font-display text-3xl sm:text-4xl font-bold">Cars</h1>
-          <p class="text-sm theme-text-muted mt-1">Browse official 1:64 Kaido releases—track both Regular and Chase editions.</p>
+          <p class="text-sm theme-text-muted mt-1">Official 1:64 Kaido releases, Regular and Chase.</p>
         </div>
         <span id="carsOwnedBadge" class="text-xs font-medium theme-text-muted theme-surface border px-3 py-1.5 rounded self-start sm:self-auto">0 of 0 releases owned</span>
       </div>
 
       <!-- Search, Casting Filter, Ownership Filter & List/Grid Toggle -->
       <div class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex theme-subtle p-1 rounded-md border" role="group" aria-label="Filter cars">
+            <button type="button" data-cars-filter="all" class="cars-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
+            <button type="button" data-cars-filter="missing" class="cars-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Missing</button>
+            <button type="button" data-cars-filter="chase" class="cars-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Chase</button>
+            <button type="button" data-cars-filter="wishlist" class="cars-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Wishlist</button>
+          </div>
+          <div class="inline-flex theme-subtle p-1 rounded-md border" role="group" aria-label="View mode">
+            <button type="button" data-cars-view="list" class="cars-view-btn px-3.5 py-1.5 rounded text-xs font-medium inline-flex items-center gap-1.5 seg-active">
+              <i data-lucide="list" class="w-3.5 h-3.5"></i>
+              <span>List</span>
+            </button>
+            <button type="button" data-cars-view="grid" class="cars-view-btn px-3.5 py-1.5 rounded text-xs font-medium inline-flex items-center gap-1.5 seg-inactive">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              <span>Grid</span>
+            </button>
+          </div>
+        </div>
         <div class="flex flex-col sm:flex-row sm:items-center gap-3">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -419,24 +441,6 @@
             <option value="Accessory">Accessory</option>
           </select>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="inline-flex theme-subtle p-1 rounded-md border" role="group" aria-label="Filter cars">
-            <button type="button" data-cars-filter="all" class="cars-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
-            <button type="button" data-cars-filter="missing" class="cars-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Missing</button>
-            <button type="button" data-cars-filter="chase" class="cars-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Chase</button>
-            <button type="button" data-cars-filter="wishlist" class="cars-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Wishlist</button>
-          </div>
-          <div class="inline-flex theme-subtle p-1 rounded-md border" role="group" aria-label="View mode">
-            <button type="button" data-cars-view="list" class="cars-view-btn px-3.5 py-1.5 rounded text-xs font-medium inline-flex items-center gap-1.5 seg-active">
-              <i data-lucide="list" class="w-3.5 h-3.5"></i>
-              <span>List</span>
-            </button>
-            <button type="button" data-cars-view="grid" class="cars-view-btn px-3.5 py-1.5 rounded text-xs font-medium inline-flex items-center gap-1.5 seg-inactive">
-              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-              <span>Grid</span>
-            </button>
-          </div>
-        </div>
       </div>
 
       <div id="carsList" class="theme-surface border divide-y theme-divide overflow-hidden shadow-sm"></div>
@@ -450,7 +454,7 @@
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-5 border-b theme-border">
         <div>
           <h1 class="font-display text-3xl sm:text-4xl font-bold">Pins</h1>
-          <p class="text-sm theme-text-muted mt-1">MOE, Offse7 and Gatcha pins — MOE &amp; Offse7 pins reviewed by active diecast collectors, Gatcha coming next. More pins added regularly.</p>
+          <p class="text-sm theme-text-muted mt-1">MOE &amp; Offse7 pins reviewed by active diecast collectors. Gatcha coming next.</p>
         </div>
         <span id="pinsOwnedBadge" class="text-xs font-medium theme-text-muted theme-surface border px-3 py-1.5 rounded self-start sm:self-auto">0 of 0 pins owned</span>
       </div>
@@ -601,17 +605,18 @@
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-5 border-b theme-border">
         <div>
           <h1 class="font-display text-3xl sm:text-4xl font-bold">Kaido Price Guide</h1>
-          <p class="text-sm theme-text-muted mt-1">Last sold prices in USD, collected and reviewed by active diecast collectors · Dec 2026. A reference guide, not a guarantee — condition and timing move prices.</p>
+          <p class="text-sm theme-text-muted mt-1">Last sold prices in USD, reviewed by active diecast collectors · Dec 2026.</p>
         </div>
         <span id="priceGuideBadge" class="text-xs font-medium theme-text-muted theme-surface border px-3 py-1.5 rounded self-start sm:self-auto"></span>
       </div>
       
-      <div id="priceGuideStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      
         <div class="inline-flex theme-subtle p-1 rounded-md border flex-wrap" role="group" aria-label="Price guide type">
         <button type="button" data-price-type="all" class="price-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
         <button type="button" data-price-type="cars" class="price-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Cars</button>
         <button type="button" data-price-type="pins" class="price-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Pins</button>
       </div>
+      <div id="priceGuideStats" class="grid grid-cols-3 gap-3"></div>
       <div class="flex flex-col sm:flex-row gap-3">
         <div class="relative flex-1">
           <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -2573,6 +2578,7 @@
     });
       document.querySelectorAll(".price-type-btn").forEach(btn => btn.addEventListener("click", () => { state.priceType = btn.dataset.priceType; renderPriceGuide(); }));
       document.querySelectorAll(".garage-type-btn").forEach(btn => btn.addEventListener("click", () => { state.garageType = btn.dataset.garageType; renderGarage(); }));
+      document.getElementById("garageSearchInputTop")?.addEventListener("input", e => { state.garageSearch = e.target.value; renderGarage(); });
       document.getElementById("garageEditionFilter")?.addEventListener("change", e => { state.garageEdition = e.target.value; renderGarage(); });
       document.addEventListener("click", e => {
         const img = e.target.closest("img");
