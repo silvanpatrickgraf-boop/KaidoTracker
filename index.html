@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="neon">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,21 +12,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root,
-    html[data-theme="light"] {
-      --bg-canvas: #F9F7F3;
-      --bg-header: rgba(249, 247, 243, 0.95);
-      --surface: #FFFFFF;
-      --surface-hover: #FCFBF9;
-      --surface-subtle: #EFECE5;
-      --border-color: #E5E0D5;
-      --border-strong: #C9C1B2;
-      --text-primary: #1E1C19;
-      --text-muted: #6E685E;
+    html[data-theme="neon"] {
+      --bg-canvas: #07070f;
+      --bg-header: rgba(7,7,15,.94);
+      --surface: #12121f;
+      --surface-hover: #18182a;
+      --surface-subtle: #1b1b30;
+      --border-color: #2a2a4a;
+      --border-strong: #3d3d66;
+      --text-primary: #f2f2ff;
+      --text-muted: #a8a8c8;
       --text-placeholder: #9B9488;
-      --accent: #9E3B33;
-      --accent-hover: #842E27;
-      --accent-soft: #F5E6E4;
-      --accent-soft-border: #E8C9C5;
+      --accent: #ff2e88;
+      --accent-hover: #e02676;
+      --accent-soft: #2b1020;
+      --accent-soft-border: #5c1f3d;
       --accent-soft-hover: #EED8D5;
       --chase-soft: #FEF3C7;
       --chase-border: #FCD34D;
@@ -283,7 +283,7 @@
             </button>
           </nav>
 
-          <button id="themeToggleDesktop" type="button" class="hidden sm:inline-flex btn-outline px-2.5 py-1.5 text-xs font-medium items-center gap-1.5 shrink-0" title="Switch between Garage Dark and Editorial Light">
+          <button id="themeToggleDesktop" type="button" class="hidden sm:inline-flex btn-outline px-2.5 py-1.5 text-xs font-medium items-center gap-1.5 shrink-0" title="Switch between Neon and Dark">
             <i data-lucide="sun-moon" class="w-3.5 h-3.5"></i>
             <span class="theme-toggle-label">Light</span>
           </button>
@@ -1136,7 +1136,7 @@
     const THEME_KEY = "diecast_garage_theme_v1";
 
     const state = {
-      theme: "dark",
+      theme: "neon",
       activeTab: "garage",
       carsFilter: "all",
       carsCasting: "all",
@@ -1174,10 +1174,10 @@
     };
 
     function applyTheme(theme) {
-      state.theme = theme === "light" ? "light" : "dark";
+      state.theme = theme === "dark" ? "dark" : "neon";
       document.documentElement.setAttribute("data-theme", state.theme);
       document.querySelectorAll(".theme-toggle-label").forEach(el => {
-        el.textContent = state.theme === "dark" ? "Light" : "Dark";
+        el.textContent = state.theme === "neon" ? "Dark" : "Neon";
       });
       try {
         localStorage.setItem(THEME_KEY, state.theme);
@@ -1187,10 +1187,10 @@
     function loadState() {
       try {
         const savedTheme = localStorage.getItem(THEME_KEY);
-        if (savedTheme === "light" || savedTheme === "dark") {
+        if (savedTheme === "neon" || savedTheme === "dark") {
           applyTheme(savedTheme);
         } else {
-          applyTheme("dark");
+          applyTheme("neon");
         }
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
@@ -1210,7 +1210,7 @@
           }
         }
       } catch (e) {
-        applyTheme("dark");
+        applyTheme("neon");
       }
     }
 
@@ -1488,7 +1488,7 @@
       `).join("");
     }
 
-    function renderHome() {
+    function renderHome() { const _hh=document.getElementById("homeHero"); if(_hh && !_hh.getAttribute("src") && window.__HERO) _hh.src=window.__HERO;
       const carEntries = Object.entries(state.ownedCars);
       const distinctCars = new Set(carEntries.map(([k]) => k.replace(/-CHASE$/, ""))).size;
       const totalCars = carEntries.reduce((n,[,r]) => n + getQty(r), 0);
@@ -2547,10 +2547,10 @@
     });
 
     document.getElementById("themeToggleDesktop").addEventListener("click", () => {
-      applyTheme(state.theme === "dark" ? "light" : "dark");
+      applyTheme(state.theme === "neon" ? "dark" : "neon");
     });
     document.getElementById("themeToggleMobile").addEventListener("click", () => {
-      applyTheme(state.theme === "dark" ? "light" : "dark");
+      applyTheme(state.theme === "neon" ? "dark" : "neon");
     });
 
     document.getElementById("brandHomeBtn").addEventListener("click", () => switchTab("garage"));
@@ -3233,7 +3233,7 @@
 
     (function startHeroSlideshow() {
       const homeHero = document.getElementById("homeHero");
-      if (homeHero && HERO_IMAGES.length) homeHero.src = HERO_IMAGES[0];
+      if (HERO_IMAGES.length) { window.__HERO = HERO_IMAGES[0]; if (homeHero) homeHero.src = HERO_IMAGES[0]; }
       const img = document.getElementById("heroSlideshow");
       if (!img || HERO_IMAGES.length < 2) return;
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
