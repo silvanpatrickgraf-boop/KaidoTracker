@@ -1187,7 +1187,7 @@
     function loadState() {
       try {
         const savedTheme = localStorage.getItem(THEME_KEY);
-        if (savedTheme === "neon" || savedTheme === "dark") {
+        if (savedTheme === "neon") {
           applyTheme(savedTheme);
         } else {
           applyTheme("neon");
