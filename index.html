@@ -2034,7 +2034,7 @@
 
       listEl.classList.remove("hidden");
       emptyEl.classList.add("hidden");
-
+      listEl.className = state.pinsView === "grid" ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5" : "theme-surface border divide-y theme-divide overflow-hidden shadow-sm";
       listEl.innerHTML = filtered.map(item => {
         const isOwned = Boolean(state.ownedPins[item.id]);
         const meta = [item.category, item.variant, item.description, item.reverse ? `Reverse ${item.reverse}` : "", item.quantity ? `Qty ${item.quantity}` : "", item.release].filter(Boolean).join(" · ");
@@ -2249,6 +2249,7 @@
         btn.classList.toggle("seg-active", active);
         btn.classList.toggle("seg-inactive", !active);
       });
+      const _pe=document.getElementById("priceEditionFilter"); if(_pe){ const _opts=type==="pins"?["MOE","Offse7","Gatcha"]:type==="cars"?["Regular","BLKLTD","LTDEDN","Event Exclusive","Dinner Car","Other Exclusive","Accessory"]:["Regular","BLKLTD","LTDEDN","Event Exclusive","Dinner Car","Other Exclusive","Accessory","MOE","Offse7","Gatcha"]; if(!_opts.includes(state.priceEdition)) state.priceEdition="all"; _pe.innerHTML=`<option value="all"${state.priceEdition==="all"?" selected":""}>All Editions</option>`+_opts.map(o=>`<option${o===state.priceEdition?" selected":""}>${o}</option>`).join(""); }
       const carItems = CARS_CATALOG.map(c => ({...c, _kind: "car"}));
       const pinItems = PINS_CATALOG.map(pin => ({...pin, _kind: "pin", edition: pin.category, note: [pin.variant, pin.description, pin.reverse ? `Reverse ${pin.reverse}` : "", pin.quantity ? `Qty ${pin.quantity}` : "", pin.release].filter(Boolean).join(" · ")}));
       const pool = type === "cars" ? carItems : type === "pins" ? pinItems : [...carItems, ...pinItems];
