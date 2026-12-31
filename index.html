@@ -526,6 +526,11 @@
       <!-- Search & Filter Bar -->
       <div class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex theme-subtle p-1 rounded-md border flex-wrap" role="group" aria-label="Drops type">
+            <button type="button" data-drops-type="all" class="drops-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
+            <button type="button" data-drops-type="cars" class="drops-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Cars</button>
+            <button type="button" data-drops-type="pins" class="drops-type-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Pins</button>
+          </div>
           <div class="inline-flex theme-subtle p-1 rounded-md border flex-wrap" role="group" aria-label="Filter drops">
             <button type="button" data-drops-filter="all" class="drops-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
             <button type="button" data-drops-filter="wishlist" class="drops-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Wishlist</button>
@@ -1159,7 +1164,7 @@
       garageType: "all",
       garageEdition: "all",
       pinsSearch: "",
-      dropsFilter: "all", dropsEdition: "all",
+      dropsFilter: "all", dropsEdition: "all", dropsType: "all",
       dropsSearch: "",
       garageFilter: "all",
       garageSearch: "",
@@ -2107,12 +2112,29 @@
       }).join("");
     }
 
+
+    function syncEditionOptions(selId, type, cur) {
+      const sel = document.getElementById(selId); if (!sel) return cur;
+      const carOpts = ["Regular","BLKLTD","LTDEDN","Event Exclusive","Dinner Car","Other Exclusive","Accessory"];
+      const pinOpts = ["MOE","Offse7","Gatcha"];
+      const showCars = type !== "pins" && type !== "Pin";
+      const showPins = type !== "cars" && type !== "Car";
+      const valid = ["all", ...(showCars?carOpts:[]), ...(showPins?pinOpts:[])];
+      const c = valid.includes(cur) ? cur : "all";
+      sel.innerHTML = `<option value="all"${c==="all"?" selected":""}>All Editions</option>` +
+        (showCars ? `<optgroup label="Cars">${carOpts.map(o=>`<option value="${o}"${o===c?" selected":""}>${o}</option>`).join("")}</optgroup>` : "") +
+        (showPins ? `<optgroup label="Pins">${pinOpts.map(o=>`<option value="${o}"${o===c?" selected":""}>${o}</option>`).join("")}</optgroup>` : "");
+      return c;
+    }
     function renderDrops() {
+      state.dropsEdition = syncEditionOptions("dropsEditionFilter", state.dropsType || "all", state.dropsEdition || "all");
+      document.querySelectorAll(".drops-type-btn").forEach(b=>{const a=b.dataset.dropsType===(state.dropsType||"all");b.classList.toggle("seg-active",a);b.classList.toggle("seg-inactive",!a);});
       const q = state.dropsSearch.trim().toLowerCase();
       const filtered = state.drops.filter(d => {
         const isWish = Boolean(state.wishlistCars[d.code] || state.wishlistPins[d.code]);
         if (state.dropsFilter === "wishlist" && !isWish) return false;
         if (state.dropsFilter !== "all" && state.dropsFilter !== "wishlist" && d.status !== state.dropsFilter) return false;
+        if ((state.dropsType==="cars" && !CARS_CATALOG.find(x=>x.code===d.code)) || (state.dropsType==="pins" && !PINS_CATALOG.find(x=>x.id===d.code))) return false;
         if (state.dropsEdition && state.dropsEdition !== "all") { const _c=CARS_CATALOG.find(x=>x.code===d.code); const _pn=PINS_CATALOG.find(x=>x.id===d.code); const _ed=_pn?_pn.category:(_c?(_c.editions||[_c.edition]):[]); if(!_ed.includes(state.dropsEdition)) return false; }
         if (q) {
           const hay = `${d.code} ${d.title} ${d.shop} ${d.status} ${d.price}`.toLowerCase();
@@ -2176,6 +2198,7 @@
     }
 
     function renderMarket() {
+      state.marketEdition = syncEditionOptions("marketEditionFilter", state.marketFilter || "all", state.marketEdition || "all");
       const q = state.marketSearch.trim().toLowerCase();
       const filtered = state.marketListings.filter(item => {
         const isWish = Boolean(item.code && (state.wishlistCars[item.code] || state.wishlistPins[item.code]));
@@ -2971,6 +2994,7 @@
       });
     });
 
+    document.querySelectorAll(".drops-type-btn").forEach(btn=>btn.addEventListener("click",()=>{state.dropsType=btn.dataset.dropsType;renderDrops();if(window.lucide)window.lucide.createIcons();}));
     document.getElementById("dropsEditionFilter").addEventListener("change", e => { state.dropsEdition = e.target.value; renderDrops(); if (window.lucide) window.lucide.createIcons(); });
     document.getElementById("dropsSearchInput").addEventListener("input", e => {
       state.dropsSearch = e.target.value;
