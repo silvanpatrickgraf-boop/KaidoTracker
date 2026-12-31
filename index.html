@@ -525,10 +525,6 @@
 
       <!-- Search & Filter Bar -->
       <div class="flex flex-col gap-3">
-        <div class="relative">
-          <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="dropsSearchInput" type="text" placeholder="Search drops by model, code, or shop..." class="theme-input w-full border pl-10 pr-4 py-2.5 text-sm" /><select class="theme-input border px-3 py-2.5 text-sm w-full mt-2 edition-group-filter" aria-label="Filter by edition"><option value="all">All Editions</option><optgroup label="Cars"><option>Regular</option><option>BLKLTD</option><option>LTDEDN</option><option>Event Exclusive</option><option>Dinner Car</option><option>Other Exclusive</option><option>Accessory</option></optgroup><optgroup label="Pins"><option>MOE</option><option>Offse7</option><option>Gatcha</option></optgroup></select>
-        </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="inline-flex theme-subtle p-1 rounded-md border flex-wrap" role="group" aria-label="Filter drops">
             <button type="button" data-drops-filter="all" class="drops-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
@@ -538,6 +534,13 @@
             <button type="button" data-drops-filter="Deal" class="drops-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Deal</button>
           </div>
           <span id="dropsCountBadge" class="text-xs font-medium theme-text-muted">0 drops</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="dropsSearchInput" type="text" placeholder="Search drops by model, code, or shop..." class="theme-input w-full border pl-10 pr-4 py-2.5 text-sm" />
+          </div>
+          <select id="dropsEditionFilter" class="theme-input border px-3 py-2.5 text-sm sm:w-48" aria-label="Filter by edition"><option value="all">All Editions</option><optgroup label="Cars"><option>Regular</option><option>BLKLTD</option><option>LTDEDN</option><option>Event Exclusive</option><option>Dinner Car</option><option>Other Exclusive</option><option>Accessory</option></optgroup><optgroup label="Pins"><option>MOE</option><option>Offse7</option><option>Gatcha</option></optgroup></select>
         </div>
       </div>
 
@@ -596,10 +599,6 @@
 
       <!-- Search & Filter Bar -->
       <div class="flex flex-col gap-3">
-        <div class="relative">
-          <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="marketSearchInput" type="text" placeholder="Search listings by model, code, or location (e.g. Hong Kong, KHMG048)..." class="theme-input w-full border pl-10 pr-4 py-2.5 text-sm" /><select class="theme-input border px-3 py-2.5 text-sm w-full mt-2 edition-group-filter" aria-label="Filter by edition"><option value="all">All Editions</option><optgroup label="Cars"><option>Regular</option><option>BLKLTD</option><option>LTDEDN</option><option>Event Exclusive</option><option>Dinner Car</option><option>Other Exclusive</option><option>Accessory</option></optgroup><optgroup label="Pins"><option>MOE</option><option>Offse7</option><option>Gatcha</option></optgroup></select>
-        </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="inline-flex theme-subtle p-1 rounded-md border flex-wrap" role="group" aria-label="Filter marketplace">
             <button type="button" data-market-filter="all" class="market-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-active">All</button>
@@ -609,6 +608,13 @@
             <button type="button" data-market-filter="wishlist" class="market-filter-btn px-3.5 py-1.5 rounded text-xs font-medium seg-inactive">Wishlist</button>
           </div>
           <span id="marketCountBadge" class="text-xs font-medium theme-text-muted">0 listings</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="marketSearchInput" type="text" placeholder="Search listings by model, code, or location (e.g. Hong Kong, KHMG048)..." class="theme-input w-full border pl-10 pr-4 py-2.5 text-sm" />
+          </div>
+          <select id="marketEditionFilter" class="theme-input border px-3 py-2.5 text-sm sm:w-48" aria-label="Filter by edition"><option value="all">All Editions</option><optgroup label="Cars"><option>Regular</option><option>BLKLTD</option><option>LTDEDN</option><option>Event Exclusive</option><option>Dinner Car</option><option>Other Exclusive</option><option>Accessory</option></optgroup><optgroup label="Pins"><option>MOE</option><option>Offse7</option><option>Gatcha</option></optgroup></select>
         </div>
       </div>
 
@@ -1153,7 +1159,7 @@
       garageType: "all",
       garageEdition: "all",
       pinsSearch: "",
-      dropsFilter: "all",
+      dropsFilter: "all", dropsEdition: "all",
       dropsSearch: "",
       garageFilter: "all",
       garageSearch: "",
@@ -1163,7 +1169,7 @@
       wishlistCars: {},
       wishlistPins: {},
       customBuilds: [],
-      marketFilter: "all",
+      marketFilter: "all", marketEdition: "all",
       marketSearch: "",
       drops: INITIAL_DROPS.slice(),
       marketListings: INITIAL_MARKETPLACE.slice(),
@@ -2107,6 +2113,7 @@
         const isWish = Boolean(state.wishlistCars[d.code] || state.wishlistPins[d.code]);
         if (state.dropsFilter === "wishlist" && !isWish) return false;
         if (state.dropsFilter !== "all" && state.dropsFilter !== "wishlist" && d.status !== state.dropsFilter) return false;
+        if (state.dropsEdition && state.dropsEdition !== "all") { const _c=CARS_CATALOG.find(x=>x.code===d.code); const _pn=PINS_CATALOG.find(x=>x.id===d.code); const _ed=_pn?_pn.category:(_c?(_c.editions||[_c.edition]):[]); if(!_ed.includes(state.dropsEdition)) return false; }
         if (q) {
           const hay = `${d.code} ${d.title} ${d.shop} ${d.status} ${d.price}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -2176,6 +2183,7 @@
         if (state.marketFilter === "Car" && item.type !== "Car") return false;
         if (state.marketFilter === "Pin" && item.type !== "Pin") return false;
         if (state.marketFilter === "Chase" && item.edition !== "Chase") return false;
+        if (state.marketEdition && state.marketEdition !== "all") { const _c=CARS_CATALOG.find(x=>x.code===item.code); const _pn=PINS_CATALOG.find(x=>x.id===item.code); const _ed=_pn?[_pn.category]:(_c?(_c.editions||[_c.edition]):[item.edition]); if(!_ed.includes(state.marketEdition)) return false; }
         if (q) {
           const hay = `${item.code} ${item.title} ${item.location} ${item.sellerName} ${item.edition} ${item.condition}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -2755,7 +2763,7 @@
       });
     });
 
-    document.getElementById("garageSearchInput").addEventListener("input", e => {
+    document.getElementById("garageSearchInput")?.addEventListener("input", e => {
       state.garageSearch = e.target.value;
       renderGarage();
       if (window.lucide) window.lucide.createIcons();
@@ -2928,6 +2936,7 @@
       });
     });
 
+    document.getElementById("marketEditionFilter").addEventListener("change", e => { state.marketEdition = e.target.value; renderMarket(); if (window.lucide) window.lucide.createIcons(); });
     document.getElementById("marketSearchInput").addEventListener("input", e => {
       state.marketSearch = e.target.value;
       renderMarket();
@@ -2962,6 +2971,7 @@
       });
     });
 
+    document.getElementById("dropsEditionFilter").addEventListener("change", e => { state.dropsEdition = e.target.value; renderDrops(); if (window.lucide) window.lucide.createIcons(); });
     document.getElementById("dropsSearchInput").addEventListener("input", e => {
       state.dropsSearch = e.target.value;
       renderDrops();
@@ -3253,5 +3263,5 @@ html[data-theme="neon"] .btn-owned,html[data-theme="neon"] [data-action="remove"
 html[data-theme="neon"] #garageList button{color:#fff!important}
 html[data-theme="neon"] #garageList button[data-action^="remove"]{color:#ff2e88!important}
 html[data-theme="neon"] #view-market .text-lg,html[data-theme="neon"] #marketList .font-bold{color:#ff2e88}
-</style><script>document.querySelectorAll(".edition-group-filter").forEach(sel=>sel.addEventListener("change",()=>{const sec=sel.closest("section");const v=sel.value;sec.querySelectorAll("article, .theme-row, [class*=card]").forEach(el=>{if(v==="all"||el.textContent.includes(v))el.style.display="";else if(el.textContent.length>20)el.style.display="none";});}));</script></body>
+</style></body>
 </html>
