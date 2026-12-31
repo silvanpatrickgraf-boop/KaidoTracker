@@ -2283,7 +2283,7 @@
             <div class="flex items-center gap-3.5 min-w-0">
               ${thumbUrl ? `<div class="w-16 h-11 rounded bg-white border theme-border flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="${thumbUrl}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" loading="lazy" /></div>` : `<div class="w-16 h-11 rounded theme-subtle border theme-border flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 theme-text-muted opacity-60"></i></div>`}
               <div class="min-w-0">
-                <div class="text-sm font-semibold flex flex-wrap items-center gap-2">${escapeHtml(item.name)} ${editionBadgeHtml(item)} ${owned ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded border" style="background:#14532D;color:#DCFCE7;border-color:#16A34A">IN GARAGE</span>' : ""}</div>
+                <div class="text-sm font-semibold flex flex-wrap items-center gap-2">${escapeHtml(item.name)} ${editionBadgeHtml(item)} ${owned ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded border" style="background:#0b2422;color:#5ee7e0;border-color:#14b8a6">IN GARAGE</span>' : ""}</div>
                 <div class="text-xs theme-text-muted mt-0.5">${escapeHtml(item.code)} · ${escapeHtml(item.release || "")}${item.note ? ` · ${escapeHtml(item.note)}` : ""}</div>
               </div>
             </div>
@@ -2982,15 +2982,13 @@
         "KHMG318,Subaru Impreza WRX STI Kaido Works V1,Hobby Shop HK,HKD 160,Pre-Order,Nov 2026,https://example.com",
         "KHMG325,Lancia Delta HF Integrale Launch Edition V1,Collector Store,HKD 165,In Stock,Dec 2026,"
       ].join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
+      const url = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
       const a = document.createElement("a");
       a.href = url;
       a.download = "kaido-tracker-drops-template.csv";
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
       showToast("CSV template downloaded");
     });
 
@@ -3187,7 +3185,6 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
       showToast("Backup exported");
     });
 
@@ -3251,5 +3248,9 @@
 html[data-theme="neon"] main button{color:inherit}
 html[data-theme="neon"] #garageList button{color:#ff2e88!important}
 html[data-theme="neon"] .btn-owned,html[data-theme="neon"] [data-action="remove"]{color:#ff2e88!important}
+</style><style>
+html[data-theme="neon"] #garageList button{color:#fff!important}
+html[data-theme="neon"] #garageList button[data-action^="remove"]{color:#ff2e88!important}
+html[data-theme="neon"] #view-market .text-lg,html[data-theme="neon"] #marketList .font-bold{color:#ff2e88}
 </style></body>
 </html>
